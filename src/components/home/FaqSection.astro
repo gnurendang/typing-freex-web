@@ -1,0 +1,51 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { FAQ_ITEMS } from '@/config/faq';
+---
+
+<section id="help" class="mx-auto max-w-4xl scroll-mt-10 px-6 py-16 sm:px-10">
+  <div class="text-center">
+    <p class="text-sm font-semibold tracking-wide text-[#1d7bf2]">Help</p>
+    <h2 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+      Frequently Asked Questions
+    </h2>
+  </div>
+
+  <ul class="mt-12 space-y-8">
+    {
+      FAQ_ITEMS.map((item) => (
+        <li class="relative pl-6">
+          <span
+            class="absolute top-2.5 left-0 h-2 w-2 rounded-full bg-slate-800"
+            aria-hidden="true"
+          ></span>
+          <h3 class="text-xl font-bold tracking-tight text-slate-900">{item.question}</h3>
+          <div class="mt-2.5 space-y-2.5 text-[15px] leading-relaxed text-slate-600">
+            {item.paragraphs.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+            {item.links && item.links.length > 0 && (
+              <ul class="list-disc space-y-1 pl-5 pt-1">
+                {item.links.map((link) => (
+                  <li>
+                    <a
+                      href={link.href}
+                      target={link.external ? '_blank' : undefined}
+                      rel={link.external ? 'noopener noreferrer' : undefined}
+                      class="font-medium text-[#1d7bf2] underline decoration-[#1d7bf2]/50 underline-offset-2 hover:text-[#133b7c]"
+                    >
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</section>

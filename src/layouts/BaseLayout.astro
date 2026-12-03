@@ -1,0 +1,68 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import '@/styles/global.css';
+import { SITE } from '@/config/site';
+import Footer from '@/components/layout/Footer.astro';
+import BackToTop from '@/components/layout/BackToTop.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+}
+
+const {
+  title = `${SITE.name} — Offline Desktop Typing Test Engine`,
+  description = SITE.description,
+  canonicalPath = '/',
+} = Astro.props;
+
+const canonicalUrl = new URL(canonicalPath, Astro.site ?? 'https://typing-freex.github.io').toString();
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#133b7c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content="/images/typing-freex-quote.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body class="text-slate-700 antialiased">
+    <div class="site-sheet flex min-h-dvh flex-col">
+      <main class="flex-1">
+        <slot />
+      </main>
+      <Footer />
+    </div>
+    <BackToTop />
+
+    <script>
+      import { trackDonateClick, trackPageView } from '@/lib/metrics/beacon';
+
+      trackPageView(window.location.pathname);
+
+      document.querySelectorAll<HTMLElement>('[data-metric-donate]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const via = el.dataset.metricDonate;
+          if (via === 'trakteer-qr' || via === 'trakteer-button') {
+            trackDonateClick(via);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

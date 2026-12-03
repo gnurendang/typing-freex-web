@@ -1,0 +1,29 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SubpageHeader from '@/components/layout/SubpageHeader.astro';
+import { SITE } from '@/config/site';
+---
+
+<BaseLayout title={`Page Not Found — ${SITE.name}`} canonicalPath="/404">
+  <SubpageHeader currentPath="/404" />
+
+  <section class="mx-auto max-w-xl px-6 py-20 text-center">
+    <p class="text-sm font-semibold tracking-wide text-[#1d7bf2]">Error 404</p>
+    <h1 class="mt-2 text-4xl font-extrabold tracking-tight text-slate-900">Page Not Found</h1>
+    <p class="mt-4 text-slate-600">
+      The page you are looking for does not exist or has been moved.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="/" class="btn border-[#1d7bf2] bg-[#1d7bf2] text-white hover:bg-[#133b7c]">
+        Back to Home
+      </a>
+      <a href="/download" class="btn btn-outline border-slate-300 text-slate-700 hover:bg-slate-100">
+        Go to Downloads
+      </a>
+    </div>
+  </section>
+</BaseLayout>

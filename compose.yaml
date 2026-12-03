@@ -1,0 +1,57 @@
+# Typing FreeX — Official Website
+# Copyright (C) 2026 Typing FreeX Contributors
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Local development container (Podman & Docker Compose Spec compatible).
+#
+# Quick start:
+#   podman compose up            # or: docker compose up
+#   podman compose down -v       # reset container + node_modules volume
+#
+# If `podman compose up` fails with:
+#   "Cannot connect to the Docker daemon at unix:///run/user/1000/podman/podman.sock"
+#
+# - Non-systemd (Devuan runit, MX Linux SysVinit, OpenRC):
+#     mkdir -p "/run/user/$(id -u)/podman"
+#     podman system service --time=0 "unix:///run/user/$(id -u)/podman/podman.sock" &
+#     podman compose up
+#
+# - systemd distros:
+#     systemctl --user enable --now podman.socket
+#     podman compose up
+#
+# - Socketless alternative:
+#     podman-compose up
+#
+# See docs/CONTAINER_DEV.md for full troubleshooting and alternatives.
+
+services:
+  web:
+    image: docker.io/library/node:24-slim
+    container_name: typing-freex-web-dev
+    working_dir: /workspace
+    ports:
+      - "4321:4321"
+    environment:
+      - NODE_ENV=development
+      - ASTRO_TELEMETRY_DISABLED=1
+      - CI=false
+      # Optional: pass a GitHub PAT from your host shell to raise API rate limit
+      # - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+    volumes:
+      # On SELinux hosts (Fedora/RHEL), append :Z to the bind mount if needed.
+      - .:/workspace:cached
+      - typing_freex_node_modules:/workspace/node_modules
+      - typing_freex_pnpm_store:/root/.local/share/pnpm/store
+    command: >
+      sh -c "
+        corepack enable &&
+        corepack prepare pnpm@12.26.0 --activate &&
+        pnpm install &&
+        pnpm dev
+      "
+    restart: unless-stopped
+
+volumes:
+  typing_freex_node_modules:
+  typing_freex_pnpm_store:

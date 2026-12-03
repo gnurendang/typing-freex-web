@@ -1,0 +1,183 @@
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  ALLOWED_DOWNLOAD_PREFIX,
+  classifyAsset,
+  formatBytes,
+  isTrustedDownloadUrl,
+} from '../src/lib/github/classifier.ts';
+import { fetchGitHubReleases, normalizeReleases } from '../src/lib/github/client.ts';
+import { renderSafeReleaseNotes } from '../src/lib/github/markdown.ts';
+import { detectVisitorOs } from '../src/lib/github/os-detect.ts';
+import type { GitHubReleaseAssetRaw, GitHubReleaseRaw } from '../src/lib/github/types.ts';
+
+function makeAsset(name: string, urlOverride?: string): GitHubReleaseAssetRaw {
+  return {
+    id: Math.floor(Math.random() * 100000),
+    name,
+    size: 15_728_640,
+    download_count: 42,
+    content_type: 'application/octet-stream',
+    browser_download_url: urlOverride ?? `${ALLOWED_DOWNLOAD_PREFIX}v1.0.0/${name}`,
+    updated_at: '2026-12-03T00:00:00Z',
+  };
+}
+
+describe('GitHub Release Asset Classifier', () => {
+  it('classifies GNU/Linux, Windows, macOS, and verification files accurately', () => {
+    const appImage = classifyAsset(makeAsset('Typing-FreeX_1.0.0_x86_64.AppImage'));
+    assert.equal(appImage?.os, 'linux');
+    assert.equal(appImage?.format, 'AppImage');
+    assert.equal(appImage?.arch, 'x86_64');
+    assert.equal(appImage?.isRecommendedDefault, true);
+
+    const deb = classifyAsset(makeAsset('typing-freex_1.0.0_amd64.deb'));
+    assert.equal(deb?.os, 'linux');
+    assert.equal(deb?.format, 'DEB');
+    assert.equal(deb?.arch, 'x86_64');
+
+    const flatpak = classifyAsset(makeAsset('Typing-FreeX_1.0.0_x86_64.flatpak'));
+    assert.equal(flatpak?.os, 'linux');
+    assert.equal(flatpak?.format, 'Flatpak');
+
+    const nsis = classifyAsset(makeAsset('Typing-FreeX_1.0.0_x64-setup.exe'));
+    assert.equal(nsis?.os, 'windows');
+    assert.equal(nsis?.format, 'NSIS Installer (.exe)');
+    assert.equal(nsis?.arch, 'x86_64');
+
+    const msi = classifyAsset(makeAsset('Typing-FreeX_1.0.0_x64.msi'));
+    assert.equal(msi?.os, 'windows');
+    assert.equal(msi?.format, 'MSI Installer (.msi)');
+
+    const dmgArm = classifyAsset(makeAsset('Typing-FreeX_1.0.0_aarch64.dmg'));
+    assert.equal(dmgArm?.os, 'macos');
+    assert.equal(dmgArm?.format, 'macOS Disk Image (.dmg)');
+    assert.equal(dmgArm?.arch, 'arm64');
+
+    const sha = classifyAsset(makeAsset('SHA256SUMS.txt'));
+    assert.equal(sha?.os, 'verification');
+    assert.equal(sha?.format, 'SHA256 Checksums');
+
+    const sig = classifyAsset(makeAsset('SHA256SUMS.txt.asc'));
+    assert.equal(sig?.os, 'verification');
+    assert.equal(sig?.format, 'GPG Signature');
+  });
+
+  it('rejects untrusted external download URLs', () => {
+    assert.equal(isTrustedDownloadUrl('https://evil.example/typing-freex.exe'), false);
+    const rejected = classifyAsset(
+      makeAsset('Typing-FreeX.exe', 'https://evil.example/Typing-FreeX.exe'),
+    );
+    assert.equal(rejected, null);
+  });
+
+  it('formats byte sizes cleanly', () => {
+    assert.equal(formatBytes(512), '512 B');
+    assert.equal(formatBytes(2048), '2.0 KiB');
+    assert.equal(formatBytes(15_728_640), '15.0 MiB');
+  });
+});
+
+describe('Safe GFM Release Notes Renderer', () => {
+  it('escapes script tags and blocks javascript: URLs', () => {
+    const dirty =
+      '## Highlights\n- Fixed <script>alert(1)</script>\n- [Click](javascript:alert(2))\n- [Safe](https://github.com/gnurendang/typing-freex)';
+    const html = renderSafeReleaseNotes(dirty);
+    assert.equal(html.includes('<script>'), false);
+    assert.equal(html.includes('javascript:'), false);
+    assert.equal(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'), true);
+    assert.equal(html.includes('href="https://github.com/gnurendang/typing-freex"'), true);
+  });
+
+  it('renders GFM tables, fenced code blocks with # comments, h4, blockquotes, hr, and italic', () => {
+    const gfm = [
+      '#### SHA256 Checksums (`SHA256SUMS.txt`)',
+      '',
+      '| File | OS | Format |',
+      '| :--- | :---: | ---: |',
+      '| `app.AppImage` | GNU/Linux | AppImage |',
+      '',
+      '> **macOS Note:** If macOS says *"damaged"*, run `xattr -cr`.',
+      '',
+      '---',
+      '',
+      '```bash',
+      '# GNU/Linux',
+      'sha256sum --check SHA256SUMS.txt',
+      '```',
+    ].join('\n');
+
+    const html = renderSafeReleaseNotes(gfm);
+    assert.equal(html.includes('<h5 '), true);
+    assert.equal(html.includes('<table '), true);
+    assert.equal(html.includes('overflow-x-auto'), true);
+    assert.equal(html.includes('<blockquote '), true);
+    assert.equal(html.includes('<em class="italic text-slate-700">&quot;damaged&quot;</em>'), true);
+    assert.equal(html.includes('<hr '), true);
+    assert.equal(html.includes('<pre '), true);
+    assert.equal(html.includes('# GNU/Linux\nsha256sum --check SHA256SUMS.txt'), true);
+    assert.equal(html.includes('<h3>GNU/Linux</h3>'), false);
+  });
+});
+
+describe('GitHub Releases Client & Normalization', () => {
+  it('handles 0 published releases cleanly as status "empty"', async () => {
+    const mockFetch: typeof fetch = async () =>
+      new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+    const res = await fetchGitHubReleases({ fetchImpl: mockFetch });
+    assert.equal(res.status, 'empty');
+    assert.equal(res.releases.length, 0);
+  });
+
+  it('handles HTTP 403 rate limit cleanly as status "error"', async () => {
+    const mockFetch: typeof fetch = async () => new Response('rate limit', { status: 403 });
+    const res = await fetchGitHubReleases({ fetchImpl: mockFetch });
+    assert.equal(res.status, 'error');
+    assert.match(res.errorMessage ?? '', /rate limit/i);
+  });
+
+  it('filters out draft releases and keeps valid published releases', () => {
+    const raw: GitHubReleaseRaw[] = [
+      {
+        id: 1,
+        tag_name: 'v0.1.0',
+        name: 'Draft',
+        body: '',
+        draft: true,
+        prerelease: false,
+        published_at: '2026-12-01T00:00:00Z',
+        html_url: 'https://github.com/gnurendang/typing-freex/releases/tag/v0.1.0',
+        assets: [],
+      },
+      {
+        id: 2,
+        tag_name: 'v1.0.0',
+        name: 'Typing FreeX v1.0.0',
+        body: '- Initial release',
+        draft: false,
+        prerelease: false,
+        published_at: '2026-12-03T00:00:00Z',
+        html_url: 'https://github.com/gnurendang/typing-freex/releases/tag/v1.0.0',
+        assets: [makeAsset('Typing-FreeX_1.0.0_x86_64.AppImage')],
+      },
+    ];
+    const normalized = normalizeReleases(raw);
+    assert.equal(normalized.length, 1);
+    assert.equal(normalized[0]?.tagName, 'v1.0.0');
+    assert.equal(normalized[0]?.totalDownloads, 42);
+  });
+});
+
+describe('Visitor OS Detection', () => {
+  it('detects Windows, macOS, and GNU/Linux accurately', () => {
+    assert.equal(detectVisitorOs('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'windows');
+    assert.equal(detectVisitorOs('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)'), 'macos');
+    assert.equal(detectVisitorOs('Mozilla/5.0 (X11; Linux x86_64)'), 'linux');
+  });
+});

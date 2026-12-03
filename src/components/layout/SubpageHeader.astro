@@ -1,0 +1,20 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Navbar from './Navbar.astro';
+import WaveDivider from './WaveDivider.astro';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+---
+
+<div class="brand-gradient-bg text-white">
+  <Navbar currentPath={currentPath} />
+  <div class="h-4 sm:h-6"></div>
+  <WaveDivider variant="subpage-bottom" />
+</div>

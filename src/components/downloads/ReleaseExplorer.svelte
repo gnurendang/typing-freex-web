@@ -1,0 +1,294 @@
+<!--
+  Typing FreeX — Official Website
+  Copyright (C) 2026 Typing FreeX Contributors
+  SPDX-License-Identifier: AGPL-3.0-only
+-->
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { fetchGitHubReleases } from '@/lib/github/client';
+  import { getBrowserVisitorOs, type VisitorOs } from '@/lib/github/os-detect';
+  import type { ClassifiedAsset, OperatingSystem, ReleaseEntry, ReleaseFetchResult } from '@/lib/github/types';
+  import AssetRow from './AssetRow.svelte';
+  import VerifyDrawer from './VerifyDrawer.svelte';
+  import EmptyReleaseState from './EmptyReleaseState.svelte';
+  import PlatformIcon from './PlatformIcon.svelte';
+
+  interface Props {
+    initialData: ReleaseFetchResult;
+  }
+
+  let { initialData }: Props = $props();
+
+  let data = $state<ReleaseFetchResult>(initialData);
+  let selectedTag = $state<string>(initialData.releases[0]?.tagName ?? '');
+  let activeOs = $state<VisitorOs>('linux');
+  let showPrereleases = $state<boolean>(true);
+  let isRefreshing = $state<boolean>(false);
+
+  const visibleReleases = $derived(
+    showPrereleases ? data.releases : data.releases.filter((r) => !r.isPrerelease),
+  );
+
+  const selectedRelease = $derived<ReleaseEntry | undefined>(
+    visibleReleases.find((r) => r.tagName === selectedTag) ?? visibleReleases[0],
+  );
+
+  $effect(() => {
+    if (selectedRelease && selectedTag !== selectedRelease.tagName) {
+      selectedTag = selectedRelease.tagName;
+    }
+  });
+
+  const osTabs: readonly { readonly id: VisitorOs; readonly label: string }[] = [
+    { id: 'linux', label: 'GNU/Linux' },
+    { id: 'windows', label: 'Windows' },
+    { id: 'macos', label: 'macOS' },
+  ];
+
+  function assetsForOs(release: ReleaseEntry, os: OperatingSystem): readonly ClassifiedAsset[] {
+    return release.assets.filter((asset) => asset.os === os);
+  }
+
+  const currentOsAssets = $derived(
+    selectedRelease ? assetsForOs(selectedRelease, activeOs) : [],
+  );
+
+  const otherAssets = $derived(
+    selectedRelease ? assetsForOs(selectedRelease, 'other') : [],
+  );
+
+  const verificationAssets = $derived(
+    selectedRelease ? assetsForOs(selectedRelease, 'verification') : [],
+  );
+
+  function formatDate(iso: string): string {
+    if (!iso) return 'Unknown date';
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  }
+
+  async function refreshLive(force = true): Promise<void> {
+    if (isRefreshing) return;
+    isRefreshing = true;
+    try {
+      const fresh = await fetchGitHubReleases({ forceRefresh: force });
+      if (fresh.status === 'ok' || fresh.status === 'empty') {
+        data = fresh;
+        if (!selectedTag && fresh.releases[0]) {
+          selectedTag = fresh.releases[0].tagName;
+        }
+      } else if (data.releases.length === 0) {
+        data = fresh;
+      }
+    } finally {
+      isRefreshing = false;
+    }
+  }
+
+  onMount(() => {
+    activeOs = getBrowserVisitorOs();
+    void refreshLive(false);
+  });
+</script>
+
+<div class="space-y-8">
+  {#if data.status === 'error' && data.releases.length === 0}
+    <div role="alert" class="border-y border-amber-200 bg-amber-50/60 px-5 py-6 text-center text-sm text-amber-950">
+      <p class="font-semibold">Unable to load releases right now.</p>
+      <p class="mt-1 text-amber-900/80">Please wait a moment and try checking again.</p>
+      <button
+        type="button"
+        onclick={() => refreshLive(true)}
+        disabled={isRefreshing}
+        class="btn btn-sm mt-4 rounded-lg border-amber-300 bg-white text-amber-950 hover:bg-amber-50"
+      >
+        {isRefreshing ? 'Checking...' : 'Retry'}
+      </button>
+    </div>
+  {:else if data.releases.length === 0}
+    <EmptyReleaseState
+      isChecking={isRefreshing}
+      onRefresh={() => refreshLive(true)}
+    />
+  {:else if selectedRelease}
+    <!-- Clean Inline Version Toolbar -->
+    <div class="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+      <div>
+        <div class="flex flex-wrap items-baseline gap-2.5">
+          <h2 class="text-xl font-extrabold tracking-tight text-slate-900">{selectedRelease.title}</h2>
+          <span class="font-mono text-sm font-medium text-slate-500">{selectedRelease.tagName}</span>
+          {#if selectedRelease.isPrerelease}
+            <span class="text-xs font-medium text-amber-700">Pre-release</span>
+          {/if}
+        </div>
+        <p class="mt-1 text-xs text-slate-500">
+          Published {formatDate(selectedRelease.publishedAt)} &middot;
+          {selectedRelease.assets.length} files
+          {#if selectedRelease.totalDownloads > 0}
+            &middot; {selectedRelease.totalDownloads.toLocaleString('en-US')} downloads
+          {/if}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex items-center gap-2 text-xs text-slate-600">
+          <span>Version</span>
+          <select
+            bind:value={selectedTag}
+            class="select select-sm select-bordered border-slate-300 bg-white font-mono text-xs"
+            aria-label="Select Typing FreeX version"
+          >
+            {#each visibleReleases as rel (rel.id)}
+              <option value={rel.tagName}>
+                {rel.tagName}{rel.isPrerelease ? ' (Pre-release)' : ''}
+              </option>
+            {/each}
+          </select>
+        </label>
+
+        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-300" />
+          <span>Pre-releases</span>
+        </label>
+
+        <button
+          type="button"
+          onclick={() => refreshLive(true)}
+          disabled={isRefreshing}
+          class="btn btn-ghost btn-xs text-slate-600 hover:text-slate-900"
+        >
+          {isRefreshing ? 'Refreshing...' : 'Refresh'}
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean Underline OS Tabs with Official OS Logos -->
+    <div role="tablist" aria-label="Select operating system" class="flex flex-wrap gap-x-6 gap-y-2 border-b border-slate-200">
+      {#each osTabs as tab (tab.id)}
+        {@const count = assetsForOs(selectedRelease, tab.id).length}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeOs === tab.id}
+          onclick={() => (activeOs = tab.id)}
+          class={`-mb-px inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors ${
+            activeOs === tab.id
+              ? 'border-[#1d7bf2] text-slate-900'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <PlatformIcon name={tab.id} class="h-4 w-4" />
+          <span>{tab.label}</span>
+          <span class="font-mono text-xs text-slate-400">({count})</span>
+        </button>
+      {/each}
+    </div>
+
+    <!-- Clean Divided Installer List -->
+    <div>
+      {#if currentOsAssets.length > 0}
+        <div class="divide-y divide-slate-200">
+          {#each currentOsAssets as asset (asset.id)}
+            <AssetRow {asset} highlighted={asset.isRecommendedDefault} />
+          {/each}
+        </div>
+      {:else}
+        <p class="py-6 text-sm text-slate-500">
+          No pre-built installers for this operating system in
+          <span class="font-mono text-slate-700">{selectedRelease.tagName}</span>.
+        </p>
+      {/if}
+
+      {#if otherAssets.length > 0}
+        <div class="mt-6 border-t border-slate-200 pt-5">
+          <h3 class="text-sm font-semibold text-slate-700">Other Files</h3>
+          <div class="mt-2 divide-y divide-slate-200">
+            {#each otherAssets as asset (asset.id)}
+              <AssetRow {asset} />
+            {/each}
+          </div>
+        </div>
+      {/if}
+    </div>
+
+    <!-- Collapsible Integrity Verification -->
+    <VerifyDrawer {verificationAssets} tagName={selectedRelease.tagName} />
+
+    <!-- Responsive Sanitized GFM Release Notes -->
+    <section class="border-t border-slate-200 pt-6">
+      <h3 class="text-base font-bold text-slate-900">Release Notes ({selectedRelease.tagName})</h3>
+      <div class="mt-3 min-w-0">
+        <!-- Safe: rendered by strict allowlist HTML-escaped GFM serializer in src/lib/github/markdown.ts -->
+        {@html selectedRelease.notesHtml}
+      </div>
+    </section>
+
+    <!-- Release History Table -->
+    {#if visibleReleases.length > 1}
+      <section class="border-t border-slate-200 pt-6">
+        <h3 class="mb-3 text-base font-bold text-slate-900">Previous Versions</h3>
+        <div class="overflow-x-auto">
+          <table class="table table-sm w-full">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500">
+                <th class="pl-0 font-medium">Version</th>
+                <th class="font-medium">Published</th>
+                <th class="font-medium">Type</th>
+                <th class="font-medium">Files</th>
+                <th class="pr-0 text-right font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each visibleReleases as rel (rel.id)}
+                <tr class="border-b border-slate-100">
+                  <td class="pl-0 font-mono font-semibold text-slate-900">{rel.tagName}</td>
+                  <td class="text-slate-600">{formatDate(rel.publishedAt)}</td>
+                  <td class="text-xs text-slate-600">{rel.isPrerelease ? 'Pre-release' : 'Stable'}</td>
+                  <td class="text-slate-600">{rel.assets.length}</td>
+                  <td class="pr-0 text-right">
+                    <button
+                      type="button"
+                      onclick={() => (selectedTag = rel.tagName)}
+                      class="btn btn-xs btn-ghost text-[#1d7bf2]"
+                    >
+                      View
+                    </button>
+                  </td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {/if}
+  {:else}
+    <!-- Explicit recovery state when only pre-releases exist and user unchecks Pre-releases -->
+    <div class="border-y border-slate-200 py-8 text-center">
+      <h2 class="text-xl font-bold tracking-tight text-slate-900">No stable releases yet</h2>
+      <p class="mx-auto mt-2.5 max-w-lg text-sm leading-relaxed text-slate-600">
+        Only pre-release builds are currently published ({data.releases.length} available). Re-enable
+        pre-releases to inspect and download them.
+      </p>
+      <div class="mt-5 flex flex-wrap items-center justify-center gap-4">
+        <button
+          type="button"
+          onclick={() => (showPrereleases = true)}
+          class="btn btn-sm rounded-lg border-[#1d7bf2] bg-[#1d7bf2] text-white hover:border-[#133b7c] hover:bg-[#133b7c]"
+        >
+          Show Pre-releases
+        </button>
+        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-300" />
+          <span>Pre-releases</span>
+        </label>
+      </div>
+    </div>
+  {/if}
+</div>

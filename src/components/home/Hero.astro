@@ -1,0 +1,44 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { SITE } from '@/config/site';
+import Navbar from '@/components/layout/Navbar.astro';
+import WaveDivider from '@/components/layout/WaveDivider.astro';
+import HeroCarousel from './HeroCarousel.astro';
+---
+
+<section class="brand-gradient-bg relative text-white">
+  <Navbar currentPath="/" />
+
+  <div class="relative z-30 mx-auto max-w-6xl px-6 pt-8 pb-4 sm:px-10 lg:pt-14 lg:pb-0">
+    <div class="grid items-center gap-10 lg:grid-cols-12 lg:gap-8">
+      <!-- Left Column: Headline, Subtitle, Dual Pill Buttons -->
+      <div class="lg:col-span-6 lg:pb-20">
+        <h1 class="text-4xl leading-tight font-extrabold tracking-tight text-white sm:text-5xl">
+          {SITE.tagline}
+        </h1>
+        <p class="mt-4 max-w-md text-base leading-relaxed text-sky-100/90 sm:text-lg">
+          Fast, strictly offline free software desktop typing test engine. Zero telemetry, sub-millisecond input.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-4">
+          <a href="/download" class="pill-outline-btn">
+            Download
+          </a>
+          <a href="#features" class="pill-outline-btn">
+            Read More
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Column: Laptop Mockup straddling the middle of the SVG wave curve -->
+      <div class="relative z-30 -mb-20 sm:-mb-28 lg:col-span-6 lg:-mb-44 lg:translate-y-12">
+        <HeroCarousel />
+      </div>
+    </div>
+  </div>
+
+  <WaveDivider variant="hero-bottom" />
+</section>

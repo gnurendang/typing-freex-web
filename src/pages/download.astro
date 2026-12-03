@@ -1,0 +1,40 @@
+---
+// Typing FreeX — Official Website
+// Copyright (C) 2026 Typing FreeX Contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SubpageHeader from '@/components/layout/SubpageHeader.astro';
+import ReleaseExplorer from '@/components/downloads/ReleaseExplorer.svelte';
+import { fetchGitHubReleases } from '@/lib/github/client';
+import { SITE } from '@/config/site';
+
+const initialReleaseData = await fetchGitHubReleases({
+  token: process.env.GITHUB_TOKEN,
+});
+---
+
+<BaseLayout
+  title={`Download ${SITE.name} — Desktop Builds`}
+  description="Download verified stable and pre-release offline desktop installers for Typing FreeX (GNU/Linux AppImage/DEB/Flatpak, Windows NSIS/MSI, macOS DMG)."
+  canonicalPath="/download"
+>
+  <SubpageHeader currentPath="/download" />
+
+  <section class="mx-auto max-w-5xl px-6 py-10 sm:px-10">
+    <header class="text-center">
+      <p class="text-sm font-semibold tracking-wide text-[#1d7bf2]">Downloads</p>
+      <h1 class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
+        Download Typing FreeX
+      </h1>
+      <p class="mx-auto mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-600">
+        Verified stable and pre-release offline installers for GNU/Linux, Windows, and macOS with
+        SHA-256 checksums and cryptographic signatures. Zero adware, zero third-party mirrors.
+      </p>
+    </header>
+
+    <div class="mt-10">
+      <ReleaseExplorer client:idle initialData={initialReleaseData} />
+    </div>
+  </section>
+</BaseLayout>
