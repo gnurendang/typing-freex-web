@@ -1,6 +1,6 @@
 # Design System & Anti-AI-Slop Invariants (`docs/DESIGN_SYSTEM.md`)
 
-This document locks the visual identity, wave geometry, carousel behavior, Trakteer donation presentation, and **2026 Anti-AI-Slop rules** of **Typing FreeX — Official Website** so future contributors and AI agents never introduce visual regressions or generic AI templates.
+This document locks the visual identity, mobile responsive rhythm, wave geometry, carousel behavior, Trakteer donation presentation, and **2026 Anti-AI-Slop rules** of **Typing FreeX — Official Website** so future contributors and AI agents never introduce visual regressions or generic AI templates.
 
 ---
 
@@ -33,22 +33,31 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 
 ---
 
-## 3. Desktop Hero Slide Carousel (`HeroCarousel.astro`)
+## 3. Mobile Portrait Rhythm & Frameless Floating Navbar (`Navbar.astro`, `Hero.astro`)
 
-- Displays **3 real Typing FreeX WebP screens** (`typing-freex-quote.webp`, `typing-freex-time.webp`, `typing-freex-tech.webp`), each normalized to `1440×867` (`1440w`) and `840×506` (`840w`) for zero CLS.
-- Uses a **frameless obsidian bezel** without a synthetic macOS traffic-light bar (since the application screenshots already include Typing FreeX's native window titlebar).
-- Slides horizontally via GPU-composited `translate3d`, auto-advances every `4200ms`, pauses on hover/focus, supports manual dot selection, and respects `prefers-reduced-motion: reduce`.
+- **Frameless Hamburger Button (`#tfx-nav-toggle`)**: Zero border outline and zero card/box background—just three crisp, thin white lines (`stroke-width="1.8"`, `h-6 w-6`) inside an invisible `44×44px` (`h-11 w-11 -mr-2`) accessible tap target, matching ArcaneChat's clean mobile header.
+- **Out-of-Flow Floating Menu Overlay (`CLS = 0`)**: `#tfx-mobile-menu` MUST remain `absolute inset-x-4 top-full z-50` paired with a flat translucent click-away scrim (`#tfx-nav-backdrop`, `fixed inset-0 z-40 bg-slate-950/35`, zero `backdrop-blur` for 60 FPS mobile rendering). Opening the menu must **never** expand `<header>` or push hero/subpage elements downward.
+- **Stacking Context Guard**: Never add `contain: layout` to `.brand-gradient-bg` in `src/styles/global.css`, as it traps `position: fixed` scrims inside `SubpageHeader`. Keep explicit `z-40` on `Hero` and `SubpageHeader` wrappers and `z-50` on `<header>`.
+- **Centered Mobile Hero Rhythm (`< lg`)**: On mobile/tablet portrait screens, center the hero headline, subtitle, and side-by-side dual pill CTAs (`Download` + `Read More`, `.pill-outline-btn` `min-width: 8.25rem` on mobile so both pills stay on one row even at 360px width), switching back to the 2-column left-aligned split at `lg:`.
 
 ---
 
-## 4. Zero GitHub Clutter Outside Footer
+## 4. Desktop Hero Slide Carousel (`HeroCarousel.astro`)
+
+- Displays **3 real Typing FreeX WebP screens** (`typing-freex-quote.webp`, `typing-freex-time.webp`, `typing-freex-tech.webp`), each normalized to `1440×867` (`1440w`) and `840×506` (`840w`) for zero CLS.
+- Uses a compact responsive **Laptop hardware frame** straddling the hero wave without synthetic macOS traffic-light bars.
+- Slides horizontally via GPU-composited `translate3d`, auto-advances every `4200ms`, pauses on hover/focus, cleans up timers on `astro:before-swap`, and respects `prefers-reduced-motion: reduce`.
+
+---
+
+## 5. Zero GitHub Clutter Outside Footer
 
 - **Do NOT** place GitHub repository, releases, or issues links—or repetitive `GitHub` / `gnurendang/typing-freex` strings—in Hero, Features, FAQ, Donate, Privacy, or `/download` UI chrome.
 - **Footer (`src/components/layout/Footer.astro`)** is the **sole official home** for Source Code, Releases, Issue Tracker, and GitHub icon links.
 
 ---
 
-## 5. Mandatory 2026 Anti-AI-Slop Rules
+## 6. Mandatory 2026 Anti-AI-Slop Rules
 
 Every page and component MUST obey these concrete craft rules:
 1. **NO Decorative Status Dots or Fake Telemetry Bars**: Never render `● Status: ...` bars or glowing green dots on non-monitoring pages (including `/download`).

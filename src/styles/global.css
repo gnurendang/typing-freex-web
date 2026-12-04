@@ -28,6 +28,12 @@
   html {
     scroll-behavior: smooth;
   }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 160ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 html {
@@ -57,9 +63,9 @@ button {
 }
 
 /* Signature Typing FreeX Obsidian -> Deep Cobalt -> Electric Azure gradient with subtle keycap pattern */
+/* Note: Do NOT add `contain: layout` here; it traps `position: fixed` mobile menu backdrops inside SubpageHeader. */
 .brand-gradient-bg {
   position: relative;
-  contain: layout style;
   background-image: linear-gradient(135deg, #0b1220 0%, #133b7c 52%, #1d7bf2 100%);
 }
 
@@ -84,14 +90,22 @@ button {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-width: 9.5rem;
-  padding: 0.72rem 1.75rem;
+  min-width: 8.25rem;
+  padding: 0.64rem 1.35rem;
   border-radius: 9999px;
   border: 1.5px solid rgba(255, 255, 255, 0.8);
   color: #ffffff;
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   transition: background-color 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+@media (min-width: 640px) {
+  .pill-outline-btn {
+    min-width: 9.5rem;
+    padding: 0.72rem 1.75rem;
+    font-size: 0.95rem;
+  }
 }
 
 .pill-outline-btn:hover,

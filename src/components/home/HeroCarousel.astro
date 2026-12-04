@@ -114,13 +114,36 @@ const SLIDES: readonly SlideItem[] = [
 </div>
 
 <script>
-  const carousel = document.querySelector<HTMLElement>('[data-tfx-carousel]');
-  const track = carousel?.querySelector<HTMLElement>('[data-tfx-track]');
-  const dots = carousel ? Array.from(carousel.querySelectorAll<HTMLButtonElement>('[data-tfx-dot]')) : [];
+  let carouselAbortController: AbortController | null = null;
+  let carouselTimerId: number | undefined;
 
-  if (carousel && track && dots.length > 1) {
+  const stopCarouselAuto = (): void => {
+    if (carouselTimerId !== undefined) {
+      window.clearInterval(carouselTimerId);
+      carouselTimerId = undefined;
+    }
+  };
+
+  const teardownHeroCarousel = (): void => {
+    stopCarouselAuto();
+    carouselAbortController?.abort();
+    carouselAbortController = null;
+  };
+
+  const initHeroCarousel = (): void => {
+    teardownHeroCarousel();
+
+    const carousel = document.querySelector<HTMLElement>('[data-tfx-carousel]');
+    const track = carousel?.querySelector<HTMLElement>('[data-tfx-track]');
+    const dots = carousel ? Array.from(carousel.querySelectorAll<HTMLButtonElement>('[data-tfx-dot]')) : [];
+
+    if (!carousel || !track || dots.length <= 1) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    carouselAbortController = controller;
+
     let activeIndex = 0;
-    let timerId: number | undefined;
     const total = dots.length;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -138,31 +161,31 @@ const SLIDES: readonly SlideItem[] = [
       });
     };
 
-    const stopAuto = (): void => {
-      if (timerId !== undefined) {
-        window.clearInterval(timerId);
-        timerId = undefined;
-      }
-    };
-
     const startAuto = (): void => {
-      if (prefersReducedMotion || timerId !== undefined) return;
-      timerId = window.setInterval(() => goTo(activeIndex + 1), 4200);
+      if (prefersReducedMotion || carouselTimerId !== undefined) return;
+      carouselTimerId = window.setInterval(() => goTo(activeIndex + 1), 4200);
     };
 
     dots.forEach((dot, idx) => {
-      dot.addEventListener('click', () => {
-        stopAuto();
-        goTo(idx);
-        startAuto();
-      });
+      dot.addEventListener(
+        'click',
+        () => {
+          stopCarouselAuto();
+          goTo(idx);
+          startAuto();
+        },
+        { signal },
+      );
     });
 
-    carousel.addEventListener('mouseenter', stopAuto);
-    carousel.addEventListener('mouseleave', startAuto);
-    carousel.addEventListener('focusin', stopAuto);
-    carousel.addEventListener('focusout', startAuto);
+    carousel.addEventListener('mouseenter', stopCarouselAuto, { signal });
+    carousel.addEventListener('mouseleave', startAuto, { signal });
+    carousel.addEventListener('focusin', stopCarouselAuto, { signal });
+    carousel.addEventListener('focusout', startAuto, { signal });
 
     startAuto();
-  }
+  };
+
+  document.addEventListener('astro:before-swap', teardownHeroCarousel);
+  document.addEventListener('astro:page-load', initHeroCarousel);
 </script>

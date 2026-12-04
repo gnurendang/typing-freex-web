@@ -13,8 +13,8 @@ interface Props {
 const { currentPath } = Astro.props;
 ---
 
-<div class="brand-gradient-bg text-white">
+<div class="brand-gradient-bg relative z-40 text-white">
   <Navbar currentPath={currentPath} />
-  <div class="h-4 sm:h-6"></div>
+  <div class="h-3 sm:h-6"></div>
   <WaveDivider variant="subpage-bottom" />
 </div>

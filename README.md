@@ -11,11 +11,13 @@ Official landing page and verified desktop download portal for **[Typing FreeX](
 
 ## Highlights
 
+- **SPA-Like Instant Navigation (`<ClientRouter />`)**: Built-in Astro 7 View Transitions (`<ClientRouter fallback="swap" />`) combined with hover prefetching and persisted `<Footer />` / `<BackToTop />` chrome for fast, low-bandwidth route switches with zero third-party SPA frameworks.
+- **Mobile-First Responsive UX & Frameless Menu Overlay**: ArcaneChat-inspired centered mobile hero with side-by-side dual CTA pills, frameless 3-line hamburger trigger (`44×44px` tap target), and zero-layout-shift (`CLS = 0`) floating menu overlay.
 - **Laptop App Showcase**: Compact, responsive Laptop hardware mockup straddling the hero wave curve, sliding smoothly across 3 real Typing FreeX WebP screens (Quote, Time 30s, Tech TypeScript) with zero framework JS on `/`.
-- **Deep Tree-Shaking & Modern Performance**: Vite 8 (Rolldown) ESM tree-shaking (`es2022`), DaisyUI v5 selective component `include` (`button, checkbox, select, table`), Lightning CSS minification, `inlineStylesheets: 'auto'`, and bandwidth-aware Astro hover prefetch.
+- **Deep Tree-Shaking & Modern Performance**: Vite 8 (Rolldown) ESM tree-shaking (`es2022`), DaisyUI v5 selective component `include` (`button, checkbox, select, table`), Lightning CSS minification, `inlineStylesheets: 'auto'`, and 60 FPS scroll optimizations.
 - **Official Trakteer Support (`https://trakteer.id/gnurendang`)**: Crisp lossless WebP Trakteer QR card (`2.2 KiB`) + direct support CTA.
 - **Verified Releases Portal (`/download`)**: Official OS & Linux distribution SVG logos (GNU/Linux, Windows, macOS, AppImage, DEB, Flatpak, RPM), ETag-cached live release sync, strict URL allowlist validation, and full responsive XSS-safe GFM release notes (tables, fenced code blocks, blockquotes).
-- **Optional Anonymous Telemetry (Netlify Functions + Neon PostgreSQL)**: Cookieless, zero-PII daily aggregate counters for page views, Trakteer clicks, and downloads by OS/format (`netlify/functions/metrics.ts`).
+- **Optional Anonymous Telemetry (Cloudflare Pages / Netlify Functions + Neon PostgreSQL)**: Cookieless, zero-PII daily aggregate counters for page views, Trakteer clicks, and downloads by OS/format (`functions/api/metrics.ts`, `netlify/functions/metrics.ts`).
 - **One-Command `pnpm dev`**: Built-in `predev` hook (`scripts/ensure-deps.mjs`) automatically runs `pnpm install` if `node_modules` is missing or out of date.
 - **Podman / Docker Local Dev & SPDX AGPL-3.0-only**: Isolated `compose.yaml` + `.containerignore` and automated license auditing via `google/addlicense@v1.2.0` + `scripts/license-markup.mjs`.
 
@@ -59,14 +61,14 @@ pnpm build          # Production static build -> dist/
 
 ## Documentation
 
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`** setup (60 → 5,000 req/hr) & deploying to Netlify, Vercel, Cloudflare Pages
-- [`docs/TELEMETRY_NEON.md`](docs/TELEMETRY_NEON.md) — Setup **Netlify Functions + Neon PostgreSQL** anonymous counters & ready-to-copy SQL reports
-- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Locked Obsidian–Cobalt palette, 1:1 wave geometry, Laptop carousel & 2026 Anti-AI-Slop rules
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`** setup (60 → 5,000 req/hr) & deploying to Cloudflare Pages, Netlify, Vercel
+- [`docs/TELEMETRY_NEON.md`](docs/TELEMETRY_NEON.md) — Setup **Cloudflare Pages / Netlify Functions + Neon PostgreSQL** anonymous counters & ready-to-copy SQL reports
+- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Locked Obsidian–Cobalt palette, mobile responsive rhythm, 1:1 wave geometry, Laptop carousel & 2026 Anti-AI-Slop rules
 - [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) — Podman/Docker container guide, `podman.sock` fixes & socketless alternatives
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, deep tree-shaking, `vite.config.ts` SSOT & Releases pipeline
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, `<ClientRouter />` SPA lifecycle, deep tree-shaking, `vite.config.ts` SSOT & Releases pipeline
 - [`docs/DONATIONS.md`](docs/DONATIONS.md) — Updating the official Trakteer QR (lossless WebP) and donation link
 - [`docs/LICENSE_HEADERS.md`](docs/LICENSE_HEADERS.md) — Managing SPDX AGPL-3.0-only headers with `google/addlicense`
-- [`AGENTS.md`](AGENTS.md) — Universal AI agent vibe-coding & quality rules
+- [`AGENTS.md`](AGENTS.md) — Universal AI agent engineering & quality rules
 
 ## License
 

@@ -11,6 +11,7 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 - **GNU Free Software Terminology**: Always refer to Typing FreeX as **free software** (respecting the four essential freedoms under GNU AGPL-3.0-only) — never reduce it to merely "open-source".
 - **Theme Lock (Obsidian–Cobalt–Azure–Sky)**: Use `#0b1220`, `#133b7c`, `#1d7bf2`, `#0ea5e9` (`src/styles/global.css`), plus `#be1e2d` exclusively for the Trakteer donation CTA. **NEVER** reintroduce purple/violet (`#7b1fa2`, `#5b3be8`, `indigo-*`, `purple-*`).
 - **Wave Geometry Lock**: Keep the C1-smooth asymmetric Bézier curves in `src/components/layout/WaveDivider.astro` intact.
+- **Frameless Mobile Hamburger & Zero-Shift Floating Overlay**: Keep `#tfx-nav-toggle` frameless (no border/card box, 44×44px invisible tap target) and keep `#tfx-mobile-menu` out-of-flow (`absolute inset-x-4 top-full z-50`) with a flat `#tfx-nav-backdrop` scrim (no `backdrop-blur`). **NEVER** put `#tfx-mobile-menu` in normal document flow and **NEVER** add `contain: layout` to `.brand-gradient-bg` (it traps `position: fixed` scrims inside `SubpageHeader`).
 - **Laptop Hero Carousel Lock**: Keep `src/components/home/HeroCarousel.astro` as a compact, responsive Laptop hardware frame straddling the middle of the hero wave, cycling through the 3 real WebP app screens.
 - **Zero GitHub Clutter Outside Footer**: NEVER add GitHub navigation links or repetitive `GitHub` / `gnurendang/typing-freex` text to Hero, Features, FAQ, Donate, Privacy, or `/download` UI text. GitHub links belong **exclusively in `src/components/layout/Footer.astro`**.
 - **Strict 2026 Anti-AI-Slop Ban**:
@@ -20,7 +21,8 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
   - NEVER nest bordered cards inside bordered cards; use hairline dividers and collapsible `<details>` disclosures.
   - Keep `public/images/trakteer-qr.webp` encoded as **lossless WebP**.
 
-## 3. Performance, Tree-Shaking & UNIX Modularity
+## 3. SPA-Like Navigation (`<ClientRouter />`), Performance & UNIX Modularity
+- **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`. Never rely on top-level DOM queries alone.
 - **DaisyUI v5 Tree-Shaking**: Keep `@plugin "daisyui" { themes: light --default; include: button, checkbox, select, table; logs: false; }` in `src/styles/global.css`.
 - **Astro Prefetch & ES2022**: Keep `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }`, `build.inlineStylesheets: 'auto'`, and `vite.build.target: 'es2022'`.
 - **Auto-Install `predev`**: Keep `scripts/ensure-deps.mjs` wired to `"predev"` in `package.json`.
@@ -31,7 +33,7 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 ## 4. Security, Privacy & Data Integrity
 - Every download URL rendered on `/download` MUST pass `isTrustedDownloadUrl()` (`https://github.com/gnurendang/typing-freex/releases/download/`).
 - Every release note body MUST be rendered through `renderSafeReleaseNotes()` (`src/lib/github/markdown.ts`, full HTML-escaping GFM renderer). Never pass raw untrusted HTML into `{@html}`.
-- `netlify/functions/metrics.ts` MUST validate all inputs via `validateMetricPayload()`, use parameterized Neon SQL templates, NEVER store IP addresses, User-Agent strings, or cookies, and ALWAYS return `204` cleanly when `NETLIFY_DATABASE_URL` / `DATABASE_URL` is unset.
+- `functions/api/metrics.ts` and `netlify/functions/metrics.ts` MUST validate all inputs via `validateMetricPayload()`, use parameterized Neon SQL templates, NEVER store IP addresses, User-Agent strings, or cookies, and ALWAYS return `204` cleanly when `DATABASE_URL` / `NETLIFY_DATABASE_URL` is unset.
 - Client `beacon.ts` MUST respect `Do Not Track` and `Global Privacy Control`.
 - Keep `ReleaseExplorer.svelte` resilient to `0` releases, `0` stable releases when `Pre-releases` is unchecked, and HTTP `403`/`429` rate limits.
 

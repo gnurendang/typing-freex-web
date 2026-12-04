@@ -2,6 +2,17 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [2.7.0] - 2026-12-04
+
+### Added
+- **SPA-Like Instant Navigation (`BaseLayout.astro`)**: Enabled Astro 7's native `<ClientRouter fallback="swap" />` (`astro:transitions`) with a crisp 160ms View Transition cross-fade (`prefers-reduced-motion` compliant) and `transition:persist` on `<Footer />` and `<BackToTop />` for fast, low-bandwidth navigation between `/`, `/download`, and `/privacy`.
+
+### Improved
+- **Frameless Mobile Hamburger & Zero-Shift Floating Overlay (`Navbar.astro`, `global.css`, `Hero.astro`, `SubpageHeader.astro`)**: Stripped box/outline chrome from `#tfx-nav-toggle` to a minimal 3-line icon (`stroke-width="1.8"`, 44×44px tap target), moved `#tfx-mobile-menu` out of document flow (`absolute inset-x-4 top-full z-50`, `CLS = 0`) with a lightweight click-away scrim (`fixed inset-0 z-40`), and removed `contain: layout` from `.brand-gradient-bg` so fixed scrims and dropdowns never clip or stretch background layouts.
+- **ArcaneChat-Style Mobile Portrait Responsiveness**: Centered mobile hero headline, subtitle, and side-by-side dual pill buttons (`Download` + `Read More`, fitting cleanly on 360px screens), and tightened mobile spacing/typography across `FeatureGrid.astro`, `FaqSection.astro`, `DonateSection.astro`, and `Footer.astro`.
+- **SPA-Safe Client Script Lifecycles**: Refactored `Navbar.astro`, `HeroCarousel.astro`, `BaseLayout.astro`, and `BackToTop.astro` scripts to initialize on `astro:page-load` and tear down listeners/intervals on `astro:before-swap` via `AbortController`.
+- **Documentation Sync**: Updated `docs/ARCHITECTURE.md`, `docs/DESIGN_SYSTEM.md`, `AGENTS.md`, and `README.md`.
+
 ## [2.6.1] - 2026-12-04
 
 ### Improved
