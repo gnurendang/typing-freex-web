@@ -24,11 +24,17 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 html {
-  scroll-behavior: smooth;
   background-color: var(--color-canvas-outer);
   color: var(--color-ink-body);
   font-family: var(--font-sans);
+  text-size-adjust: 100%;
 }
 
 body {
@@ -39,9 +45,21 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+a,
+button {
+  touch-action: manipulation;
+}
+
+/* Below-the-fold paint skipping for smoother 60fps scrolling on mobile & desktop */
+.cv-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 /* Signature Typing FreeX Obsidian -> Deep Cobalt -> Electric Azure gradient with subtle keycap pattern */
 .brand-gradient-bg {
   position: relative;
+  contain: layout style;
   background-image: linear-gradient(135deg, #0b1220 0%, #133b7c 52%, #1d7bf2 100%);
 }
 
