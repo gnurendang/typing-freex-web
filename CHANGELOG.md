@@ -2,20 +2,26 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [2.6.0] - 2026-12-04
+
+### Added
+- Native **Cloudflare Pages** support with zero badge and unlimited free bandwidth:
+  - `functions/api/metrics.ts` (Cloudflare Pages Function at `POST /api/metrics` writing anonymous daily aggregate counts to Neon PostgreSQL with the same strict allowlist).
+  - `public/_headers` (Cloudflare Pages CSP, security headers, and immutable `/images/*` caching).
+- Updated `docs/DEPLOYMENT.md` and `tsconfig.json` (`functions/**/*`).
+
 ## [2.5.1] - 2026-12-04
 
 ### Changed
-- Upgraded `packageManager` and `engines.pnpm` from `pnpm@10.12.1` to latest stable **`pnpm@12.26.0`** (`>=12.0.0`) across `package.json`, `compose.yaml`, `docs/CONTAINER_DEV.md`, and regenerated `pnpm-lock.yaml`.
+- Upgraded to **`pnpm@12.26.0`** (`>=12.0.0`) with a supply-chain policy compliant `pnpm-lock.yaml`, and refined `/download` eyebrow to `Downloads`.
 
 ## [2.5.0] - 2026-12-04
 
 ### Added
-- Anonymous, cookieless website telemetry via Netlify Function v2 (`netlify/functions/metrics.ts`, `POST /api/metrics`) + Neon Serverless PostgreSQL (`@neondatabase/serverless@^1.2.2`, `db/migrations/001_daily_metrics.sql`).
-- `.env.example`, `docs/TELEMETRY_NEON.md`, and expanded `docs/DEPLOYMENT.md` (`GITHUB_TOKEN` guide).
+- Anonymous, cookieless website telemetry via Netlify Function v2 (`netlify/functions/metrics.ts`) + Neon PostgreSQL (`@neondatabase/serverless@^1.2.2`), `docs/TELEMETRY_NEON.md`, and `.env.example`.
 
 ### Fixed
-- Fixed blank `/download` screen when unchecking `Pre-releases` in `ReleaseExplorer.svelte`.
-- Upgraded `src/lib/github/markdown.ts` to a full zero-dependency XSS-safe GFM renderer (tables, fenced code blocks, blockquotes, `h1`–`h5`, italic) and dynamic `SHA256SUMS.txt` detection in `VerifyDrawer.svelte`.
+- Fixed blank `/download` screen when unchecking `Pre-releases` and upgraded `src/lib/github/markdown.ts` to a full responsive XSS-safe GFM renderer.
 
 ## [2.4.0] - 2026-12-04
 
@@ -41,18 +47,3 @@ All notable changes to the Typing FreeX Official Website are documented here.
 
 ### Added
 - 3-screen WebP `HeroCarousel.astro`, 1:1 asymmetric `WaveDivider.astro`, Typing FreeX Obsidian–Cobalt–Azure palette, and Footer-only GitHub links.
-
-## [1.2.0] - 2026-12-03
-
-### Added
-- Dedicated `vite.config.ts` imported by `astro.config.ts` as SSOT for Vite 8.4.1.
-
-## [1.1.0] - 2026-12-03
-
-### Added
-- Explicit `vite@^8.4.1` for strict `pnpm` and `docs/CONTAINER_DEV.md`.
-
-## [1.0.0] - 2026-12-03
-
-### Added
-- Initial Astro 7 + Svelte 5 + Tailwind CSS v4 + DaisyUI 5 website, verified GitHub Releases `/download` portal, Podman local dev setup, and SPDX `AGPL-3.0-only` license automation.
