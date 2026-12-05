@@ -97,7 +97,7 @@
               <PlatformIcon name={target.icon} class={`h-5 w-5 ${target.iconColor}`} />
               <span>{target.os}</span>
             </h4>
-            <span class="font-mono text-xs text-slate-400">{target.arch}</span>
+            <span class="font-mono text-xs text-slate-600">{target.arch}</span>
           </div>
 
           {#if target.linuxFormats}

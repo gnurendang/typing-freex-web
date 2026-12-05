@@ -120,7 +120,7 @@ export function renderSafeReleaseNotes(markdown: string | null | undefined): str
 
   const flushCodeBlock = (): void => {
     const langLabel = codeLang
-      ? `<div class="border-b border-slate-800 bg-slate-950/60 px-3.5 py-1.5 font-mono text-[11px] text-slate-400">${escapeHtml(codeLang)}</div>`
+      ? `<div class="border-b border-slate-800 bg-slate-950/60 px-3.5 py-1.5 font-mono text-[11px] text-slate-300">${escapeHtml(codeLang)}</div>`
       : '';
     const escapedCode = escapeHtml(codeLines.join('\n'));
     htmlParts.push(

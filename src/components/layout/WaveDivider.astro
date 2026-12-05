@@ -12,7 +12,7 @@ const { variant } = Astro.props;
 
 {
   variant === 'hero-bottom' && (
-    <div class="pointer-events-none relative z-10 -mb-px w-full overflow-hidden leading-none" aria-hidden="true">
+    <div class="pointer-events-none relative z-10 -mb-[2px] w-full overflow-hidden leading-none" aria-hidden="true">
       <svg
         viewBox="0 0 1440 240"
         preserveAspectRatio="none"
@@ -23,13 +23,15 @@ const { variant } = Astro.props;
           d="M0,136 C115,156 185,228 325,228 C485,228 595,78 770,78 C915,78 965,146 1110,146 C1255,146 1350,42 1440,54 L1440,240 L0,240 Z"
         />
       </svg>
+      <!-- 2px white seam-cap eliminates 1px sub-pixel gradient bleed on fractional-DPR Android screens -->
+      <div class="-mt-[1px] h-[2px] w-full bg-white"></div>
     </div>
   )
 }
 
 {
   variant === 'subpage-bottom' && (
-    <div class="pointer-events-none relative z-10 -mb-px w-full overflow-hidden leading-none" aria-hidden="true">
+    <div class="pointer-events-none relative z-10 -mb-[2px] w-full overflow-hidden leading-none" aria-hidden="true">
       <svg
         viewBox="0 0 1440 190"
         preserveAspectRatio="none"
@@ -40,13 +42,17 @@ const { variant } = Astro.props;
           d="M0,104 C110,122 180,178 320,178 C475,178 585,56 760,56 C905,56 960,114 1105,114 C1245,114 1345,4 1440,12 L1440,190 L0,190 Z"
         />
       </svg>
+      <!-- 2px white seam-cap eliminates 1px sub-pixel gradient bleed on fractional-DPR Android screens -->
+      <div class="-mt-[1px] h-[2px] w-full bg-white"></div>
     </div>
   )
 }
 
 {
   variant === 'footer-top' && (
-    <div class="pointer-events-none relative z-10 -mt-px w-full overflow-hidden leading-none" aria-hidden="true">
+    <div class="pointer-events-none relative z-10 -mt-[2px] w-full overflow-hidden leading-none" aria-hidden="true">
+      <!-- 2px white seam-cap eliminates 1px sub-pixel gradient bleed on fractional-DPR Android screens -->
+      <div class="-mb-[1px] h-[2px] w-full bg-white"></div>
       <svg
         viewBox="0 0 1440 220"
         preserveAspectRatio="none"

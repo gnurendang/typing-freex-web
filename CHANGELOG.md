@@ -2,6 +2,16 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [2.10.0] - 2026-12-05
+
+### Fixed
+- **Android Fractional-DPR 1px Wave Seam (`WaveDivider.astro`)**: Added `-mb-[2px]` / `-mt-[2px]` overlap with a solid 2px white seam-cap strip across `hero-bottom`, `subpage-bottom`, and `footer-top` so fractional-DPR Android displays never bleed a 1px blue horizontal hairline below the wave on `/`, `/download`, `/privacy`, or `Footer`.
+- **Truncated Mobile File Sizes (`AssetRow.svelte`)**: Promoted `{asset.sizeFormatted}` (`87.5 MiB`, `11.7 MiB`, `10.9 MiB`) with `shrink-0` into the format/architecture header row and gave `{asset.name}` its own `break-all` line so sizes and extensions are never clipped (`87....` / `10.9...`) on narrow Android viewports.
+
+### Improved
+- **WCAG 2.1 AA Accessibility & Mobile Ergonomics (`AssetRow.svelte`, `ReleaseExplorer.svelte`, `download.astro`)**: Upgraded all `text-slate-400` metadata to WCAG AA-compliant `text-slate-500` (`4.76:1`) / `text-slate-600` (`7.58:1`), enforced `min-h-[44px]` mobile touch targets on all Download buttons and OS tabs, added descriptive unique `aria-label` attributes + visible keyboard focus rings, surfaced the exact filename in the Recommended strip, and added `pb-16` mobile bottom clearance for `BackToTop`.
+- **Documentation Sync**: Updated `docs/DESIGN_SYSTEM.md`, `AGENTS.md`, and `README.md`.
+
 ## [2.9.0] - 2026-12-05
 
 ### Improved

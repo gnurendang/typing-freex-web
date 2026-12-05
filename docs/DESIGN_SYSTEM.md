@@ -22,14 +22,16 @@ The website matches the native desktop aesthetic of Typing FreeX (dark obsidian 
 
 ---
 
-## 2. 1:1 Organic SVG Wave Geometry (`WaveDivider.astro`)
+## 2. 1:1 Organic SVG Wave Geometry & Android Fractional-DPR Seam Guard (`WaveDivider.astro`)
 
 All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves modeled 1:1 after the asymmetric organic wave silhouette:
 - **`hero-bottom`** (`viewBox="0 0 1440 240"`): Deep rounded left belly (`x≈22%`, `y=228`), pronounced center crest (`x≈53%`, `y=78`), gentle right valley (`x≈77%`, `y=146`), sweeping upward behind the desktop showcase on the right edge.
 - **`subpage-bottom`** (`viewBox="0 0 1440 190"`): Asymmetric deep left belly sweeping cleanly up into the top-right corner.
 - **`footer-top`** (`viewBox="0 0 1440 220"`): Exact inverted silhouette with a tall left dome (`x≈21%`, `y=16`), deep center trough (`x≈51%`, `y=152`), and softer right dome (`x≈75%`, `y=86`).
 
-**Rule:** Never flatten, simplify, or replace `WaveDivider.astro` paths with generic symmetric sine waves.
+**Rules:**
+- Never flatten, simplify, or replace `WaveDivider.astro` paths with generic symmetric sine waves.
+- **Android Fractional-DPR Seam Guard:** Always retain `-mb-[2px]` + `<div class="-mt-[1px] h-[2px] w-full bg-white"></div>` on `hero-bottom` / `subpage-bottom` (and `-mt-[2px]` + `<div class="-mb-[1px] h-[2px] w-full bg-white"></div>` on `footer-top`) so fractional-DPR Android screens (`2.625×`, `2.75×`, `3.0×`) never show a 1px blue sub-pixel hairline beneath the wave.
 
 ---
 
@@ -50,10 +52,14 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 
 ---
 
-## 5. Professional Download Portal Standards (`/download`)
+## 5. Professional Download Portal & WCAG 2.1 AA Standards (`/download`)
 
-- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean, trustworthy metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`, and `{filename} · {sizeFormatted}` on installer rows).
+- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean, trustworthy metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`).
 - **Deduplicate Version Tags**: Only render `tagName` beside the release title if `!title.includes(tagName)`.
+- **Un-Truncated File Sizes & Full Filenames**: Always place `{asset.sizeFormatted}` (`87.5 MiB`, `11.7 MiB`, `10.9 MiB`) with `shrink-0` in the format/architecture header row—NEVER inside a `truncate` container alongside `{asset.name}`. Render `{asset.name}` on its own `break-all` line so mobile users can read the complete filename and size without ellipsis clipping.
+- **WCAG 2.1 AA Contrast & Mobile Touch Targets**:
+  - Never use `text-slate-400` (`2.56:1`, fails WCAG AA) for readable text on white backgrounds; use `text-slate-500` (`4.76:1`) minimum and `text-slate-600` (`7.58:1`) for key metadata.
+  - Keep all interactive mobile buttons and OS tabs at `min-h-[44px]` with visible `focus-visible` outlines and unique `aria-label` descriptions on every Download link.
 - **Auto-Detected Primary Recommended Strip**: Lead `/download` with one clean `#f7f9fc` Recommended Installer strip for the active/detected OS holding the **single** bold `#1d7bf2` primary CTA, while all rows in the tabbed platform list below use Quiet Chrome (`border-slate-300 bg-white text-slate-700`).
 
 ---

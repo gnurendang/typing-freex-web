@@ -157,7 +157,7 @@
   });
 </script>
 
-<div class="space-y-8">
+<div class="space-y-7 sm:space-y-8">
   {#if data.status === 'error' && data.releases.length === 0}
     <div role="alert" class="border-y border-amber-200 bg-amber-50/60 px-5 py-6 text-center text-sm text-amber-950">
       <p class="font-semibold">Unable to load releases right now.</p>
@@ -166,7 +166,7 @@
         type="button"
         onclick={() => syncReleases({ force: true, silent: false })}
         disabled={isRefreshing}
-        class="btn btn-sm mt-4 rounded-lg border-amber-300 bg-white text-amber-950 hover:bg-amber-50"
+        class="btn btn-sm mt-4 min-h-[44px] rounded-lg border-amber-300 bg-white text-amber-950 hover:bg-amber-50 sm:min-h-0"
       >
         {isRefreshing ? 'Checking...' : 'Retry'}
       </button>
@@ -183,16 +183,16 @@
         <div class="flex flex-wrap items-baseline gap-2.5">
           <h2 class="text-xl font-extrabold tracking-tight text-slate-900">{selectedRelease.title}</h2>
           {#if showTagSuffix}
-            <span class="font-mono text-sm font-medium text-slate-500">{selectedRelease.tagName}</span>
+            <span class="font-mono text-sm font-medium text-slate-600">{selectedRelease.tagName}</span>
           {/if}
         </div>
-        <p class="mt-1 text-xs text-slate-500">
+        <p class="mt-1 text-xs text-slate-600">
           Released {formatDate(selectedRelease.publishedAt)} &middot;
           {selectedRelease.isPrerelease ? 'Pre-release' : 'Stable'} &middot;
           GNU AGPL-3.0
         </p>
         {#if refreshNotice}
-          <p role="status" class="mt-1.5 text-xs text-amber-700">{refreshNotice}</p>
+          <p role="status" class="mt-1.5 text-xs text-amber-800">{refreshNotice}</p>
         {/if}
       </div>
 
@@ -201,7 +201,7 @@
           <span>Version</span>
           <select
             bind:value={selectedTag}
-            class="select select-sm select-bordered border-slate-300 bg-white font-mono text-xs"
+            class="select select-sm select-bordered min-h-[36px] border-slate-300 bg-white font-mono text-xs text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1d7bf2]"
             aria-label="Select Typing FreeX version"
           >
             {#each visibleReleases as rel (rel.id)}
@@ -212,8 +212,8 @@
           </select>
         </label>
 
-        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
-          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-300" />
+        <label class="flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-400" />
           <span>Pre-releases</span>
         </label>
 
@@ -221,7 +221,7 @@
           type="button"
           onclick={() => syncReleases({ force: true, silent: false })}
           disabled={isRefreshing}
-          class="btn btn-ghost btn-xs text-slate-600 hover:text-slate-900"
+          class="btn btn-ghost btn-xs min-h-[36px] text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1d7bf2]"
         >
           {isRefreshing ? 'Refreshing...' : 'Refresh'}
         </button>
@@ -231,7 +231,7 @@
     <!-- Primary Auto-Detected Recommended Installer Strip (Single Primary CTA per View) -->
     {#if recommendedAsset}
       <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-[#f7f9fc] p-5 sm:flex-row sm:items-center sm:p-6">
-        <div class="flex min-w-0 items-start gap-4">
+        <div class="flex min-w-0 items-start gap-3.5 sm:gap-4">
           <div class="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 ring-1 ring-slate-200/80">
             <PlatformIcon name={activeOs} class="h-5 w-5" />
           </div>
@@ -243,11 +243,16 @@
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <span class="text-base font-bold text-slate-900">{recommendedAsset.format}</span>
               {#if recommendedAsset.arch !== 'unknown'}
-                <span class="font-mono text-xs text-slate-500">({recommendedAsset.arch})</span>
+                <span class="font-mono text-xs text-slate-600">({recommendedAsset.arch})</span>
               {/if}
-              <span class="font-mono text-xs text-slate-500">&middot; {recommendedAsset.sizeFormatted}</span>
+              <span class="shrink-0 font-mono text-xs font-medium text-slate-600">
+                &middot; {recommendedAsset.sizeFormatted}
+              </span>
             </div>
             <p class="text-xs leading-relaxed text-slate-600">{recommendedAsset.description}</p>
+            <p class="break-all font-mono text-[11px] leading-relaxed text-slate-500">
+              {recommendedAsset.name}
+            </p>
           </div>
         </div>
 
@@ -255,9 +260,9 @@
           href={recommendedAsset.downloadUrl}
           rel="noopener noreferrer"
           onclick={() => trackDownloadClick(recommendedAsset.os, recommendedAsset.format)}
-          class="btn shrink-0 rounded-xl border-[#1d7bf2] bg-[#1d7bf2] px-5 text-sm font-semibold text-white shadow-xs transition hover:border-[#133b7c] hover:bg-[#133b7c]"
+          class="btn min-h-[44px] w-full shrink-0 rounded-xl border-[#1d7bf2] bg-[#1d7bf2] px-5 text-sm font-semibold text-white shadow-xs transition hover:border-[#133b7c] hover:bg-[#133b7c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2] sm:w-auto"
         >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
           </svg>
           <span>Download for {activeOsLabel}</span>
@@ -265,8 +270,8 @@
       </div>
     {/if}
 
-    <!-- Clean Underline OS Tabs with Official OS Logos -->
-    <div role="tablist" aria-label="Select operating system" class="flex flex-wrap gap-x-6 gap-y-2 border-b border-slate-200">
+    <!-- Clean Underline OS Tabs with Official OS Logos (WCAG AA Contrast & 44px Mobile Tap Height) -->
+    <div role="tablist" aria-label="Select operating system" class="flex flex-wrap gap-x-5 gap-y-1 border-b border-slate-200 sm:gap-x-6">
       {#each osTabs as tab (tab.id)}
         {@const count = assetsForOs(selectedRelease, tab.id).length}
         <button
@@ -274,15 +279,15 @@
           role="tab"
           aria-selected={activeOs === tab.id}
           onclick={() => (activeOs = tab.id)}
-          class={`-mb-px inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-medium transition-colors ${
+          class={`-mb-px inline-flex min-h-[44px] items-center gap-2 border-b-2 px-0.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2] ${
             activeOs === tab.id
               ? 'border-[#1d7bf2] text-slate-900'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
+              : 'border-transparent text-slate-600 hover:text-slate-900'
           }`}
         >
-          <PlatformIcon name={tab.id} class="h-4 w-4" />
+          <PlatformIcon name={tab.id} class="h-4 w-4 shrink-0" />
           <span>{tab.label}</span>
-          <span class="font-mono text-xs text-slate-400">({count})</span>
+          <span class="font-mono text-xs text-slate-500">({count})</span>
         </button>
       {/each}
     </div>
@@ -296,15 +301,15 @@
           {/each}
         </div>
       {:else}
-        <p class="py-6 text-sm text-slate-500">
+        <p class="py-6 text-sm text-slate-600">
           No pre-built installers for this operating system in
-          <span class="font-mono text-slate-700">{selectedRelease.tagName}</span>.
+          <span class="font-mono text-slate-800">{selectedRelease.tagName}</span>.
         </p>
       {/if}
 
       {#if otherAssets.length > 0}
         <div class="mt-6 border-t border-slate-200 pt-5">
-          <h3 class="text-sm font-semibold text-slate-700">Other Files</h3>
+          <h3 class="text-sm font-semibold text-slate-800">Other Files</h3>
           <div class="mt-2 divide-y divide-slate-200">
             {#each otherAssets as asset (asset.id)}
               <AssetRow {asset} />
@@ -333,7 +338,7 @@
         <div class="overflow-x-auto">
           <table class="table table-sm w-full">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-500">
+              <tr class="border-b border-slate-200 text-slate-600">
                 <th class="pl-0 font-medium">Version</th>
                 <th class="font-medium">Released</th>
                 <th class="font-medium">Channel</th>
@@ -374,12 +379,12 @@
         <button
           type="button"
           onclick={() => (showPrereleases = true)}
-          class="btn btn-sm rounded-lg border-[#1d7bf2] bg-[#1d7bf2] text-white hover:border-[#133b7c] hover:bg-[#133b7c]"
+          class="btn btn-sm min-h-[44px] rounded-lg border-[#1d7bf2] bg-[#1d7bf2] text-white hover:border-[#133b7c] hover:bg-[#133b7c] sm:min-h-0"
         >
           Show Pre-releases
         </button>
-        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
-          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-300" />
+        <label class="flex min-h-[44px] cursor-pointer items-center gap-1.5 text-xs text-slate-600 sm:min-h-0">
+          <input type="checkbox" bind:checked={showPrereleases} class="checkbox checkbox-xs border-slate-400" />
           <span>Pre-releases</span>
         </label>
       </div>

@@ -38,27 +38,36 @@
         return { name: 'package', colorClass: 'text-slate-500' };
     }
   });
+
+  const downloadAriaLabel = $derived(
+    asset.arch !== 'unknown'
+      ? `Download ${asset.format} (${asset.arch}, ${asset.sizeFormatted})`
+      : `Download ${asset.format} (${asset.sizeFormatted})`,
+  );
 </script>
 
-<div class="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
+<div class="flex flex-col justify-between gap-3.5 py-4 sm:flex-row sm:items-center sm:gap-4">
   <div class="flex min-w-0 items-start gap-3.5">
-    <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100/80">
+    <div class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100/80">
       <PlatformIcon name={iconMeta.name} class={`h-5 w-5 ${iconMeta.colorClass}`} />
     </div>
 
-    <div class="min-w-0 space-y-0.5">
-      <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+    <div class="min-w-0 space-y-1">
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         <span class="font-semibold text-slate-900">{asset.format}</span>
         {#if asset.arch !== 'unknown'}
-          <span class="font-mono text-xs text-slate-500">{asset.arch}</span>
+          <span class="font-mono text-xs text-slate-600">{asset.arch}</span>
         {/if}
+        <span class="shrink-0 font-mono text-xs font-medium text-slate-600">
+          &middot; {asset.sizeFormatted}
+        </span>
         {#if highlighted}
           <span class="text-xs font-semibold text-[#1d7bf2]">Recommended</span>
         {/if}
       </div>
-      <p class="text-xs text-slate-600">{asset.description}</p>
-      <p class="truncate font-mono text-xs text-slate-400">
-        {asset.name} &middot; {asset.sizeFormatted}
+      <p class="text-xs leading-relaxed text-slate-600">{asset.description}</p>
+      <p class="break-all font-mono text-[11px] leading-relaxed text-slate-500 sm:text-xs">
+        {asset.name}
       </p>
     </div>
   </div>
@@ -66,14 +75,15 @@
   <a
     href={asset.downloadUrl}
     rel="noopener noreferrer"
+    aria-label={downloadAriaLabel}
     onclick={() => trackDownloadClick(asset.os, asset.format)}
-    class={`btn btn-sm shrink-0 rounded-lg ${
+    class={`btn min-h-[44px] w-full shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2] sm:btn-sm sm:min-h-0 sm:w-auto ${
       primaryCta
         ? 'border-[#1d7bf2] bg-[#1d7bf2] text-white hover:border-[#133b7c] hover:bg-[#133b7c]'
         : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
     }`}
   >
-    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
     </svg>
     <span>Download</span>
