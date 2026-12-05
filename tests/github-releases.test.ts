@@ -11,10 +11,21 @@ import {
   formatBytes,
   isTrustedDownloadUrl,
 } from '../src/lib/github/classifier.ts';
-import { fetchGitHubReleases, normalizeReleases } from '../src/lib/github/client.ts';
+import {
+  CLIENT_FRESH_TTL_MS,
+  fetchGitHubReleases,
+  isResultNewer,
+  normalizeReleases,
+  shouldBackgroundRevalidate,
+} from '../src/lib/github/client.ts';
 import { renderSafeReleaseNotes } from '../src/lib/github/markdown.ts';
 import { detectVisitorOs } from '../src/lib/github/os-detect.ts';
-import type { GitHubReleaseAssetRaw, GitHubReleaseRaw } from '../src/lib/github/types.ts';
+import { loadFallbackSnapshot } from '../src/lib/github/snapshot.ts';
+import type {
+  GitHubReleaseAssetRaw,
+  GitHubReleaseRaw,
+  ReleaseFetchResult,
+} from '../src/lib/github/types.ts';
 
 function makeAsset(name: string, urlOverride?: string): GitHubReleaseAssetRaw {
   return {
@@ -125,7 +136,7 @@ describe('Safe GFM Release Notes Renderer', () => {
   });
 });
 
-describe('GitHub Releases Client & Normalization', () => {
+describe('GitHub Releases Client, SWR Cache & Snapshot Fallback', () => {
   it('handles 0 published releases cleanly as status "empty"', async () => {
     const mockFetch: typeof fetch = async () =>
       new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -171,6 +182,68 @@ describe('GitHub Releases Client & Normalization', () => {
     assert.equal(normalized.length, 1);
     assert.equal(normalized[0]?.tagName, 'v1.0.0');
     assert.equal(normalized[0]?.totalDownloads, 42);
+  });
+
+  it('evaluates background revalidation window accurately', () => {
+    const now = Date.parse('2026-12-05T08:00:00Z');
+    const fresh = new Date(now - 5 * 60 * 1000).toISOString();
+    const stale = new Date(now - CLIENT_FRESH_TTL_MS - 1000).toISOString();
+
+    assert.equal(shouldBackgroundRevalidate(fresh, now), false);
+    assert.equal(shouldBackgroundRevalidate(stale, now), true);
+    assert.equal(shouldBackgroundRevalidate(undefined, now), true);
+    assert.equal(shouldBackgroundRevalidate('not-a-date', now), true);
+  });
+
+  it('ensures fresh event-driven SSG deploy beats older localStorage cache', () => {
+    const sampleRelease = normalizeReleases([
+      {
+        id: 10,
+        tag_name: 'v0.1.1',
+        name: 'Typing FreeX v0.1.1',
+        body: '',
+        draft: false,
+        prerelease: false,
+        published_at: '2026-12-04T00:00:00Z',
+        html_url: 'https://github.com/gnurendang/typing-freex/releases/tag/v0.1.1',
+        assets: [makeAsset('Typing-FreeX_0.1.1_x86_64.AppImage')],
+      },
+    ]);
+
+    const olderCache: ReleaseFetchResult = {
+      status: 'ok',
+      releases: sampleRelease,
+      fetchedAt: '2026-12-05T07:00:00Z',
+      source: 'cache',
+    };
+    const newerBuild: ReleaseFetchResult = {
+      status: 'ok',
+      releases: sampleRelease,
+      fetchedAt: '2026-12-05T07:10:00Z',
+      source: 'build',
+    };
+    const snapshotData: ReleaseFetchResult = {
+      status: 'ok',
+      releases: sampleRelease,
+      fetchedAt: '2026-12-05T07:20:00Z',
+      source: 'snapshot',
+    };
+
+    assert.equal(isResultNewer(olderCache, newerBuild), false);
+    assert.equal(isResultNewer(newerBuild, olderCache), true);
+    assert.equal(isResultNewer(olderCache, snapshotData), true);
+  });
+
+  it('loads verified fallback snapshot with trusted download URLs', () => {
+    const snap = loadFallbackSnapshot();
+    assert.equal(snap.status, 'ok');
+    assert.equal(snap.source, 'snapshot');
+    assert.ok(snap.releases.length >= 1);
+    for (const rel of snap.releases) {
+      for (const asset of rel.assets) {
+        assert.equal(isTrustedDownloadUrl(asset.downloadUrl), true);
+      }
+    }
   });
 });
 

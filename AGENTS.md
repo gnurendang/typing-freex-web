@@ -21,8 +21,12 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
   - NEVER nest bordered cards inside bordered cards; use hairline dividers and collapsible `<details>` disclosures.
   - Keep `public/images/trakteer-qr.webp` encoded as **lossless WebP**.
 
-## 3. SPA-Like Navigation (`<ClientRouter />`), Performance & UNIX Modularity
+## 3. SPA-Like Navigation (`<ClientRouter />`), 4-Layer Release Caching & UNIX Modularity
 - **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`. Never rely on top-level DOM queries alone.
+- **Instant Zero-Flicker `/download` Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
+  - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`. Background revalidation must remain strictly silent (`silent: true`), skipped when data is < 15 minutes old, and routed through same-origin `/api/releases` first (`fetchReleasesSmart()`).
+  - **NEVER** let stale `localStorage` overwrite a fresher SSG deploy (`isResultNewer()` must stay enforced).
+  - Keep `loadFallbackSnapshot()` (`src/lib/github/snapshot.ts`) wired in `src/pages/download.astro` so `/download` never bakes an empty error page.
 - **DaisyUI v5 Tree-Shaking**: Keep `@plugin "daisyui" { themes: light --default; include: button, checkbox, select, table; logs: false; }` in `src/styles/global.css`.
 - **Astro Prefetch & ES2022**: Keep `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }`, `build.inlineStylesheets: 'auto'`, and `vite.build.target: 'es2022'`.
 - **Auto-Install `predev`**: Keep `scripts/ensure-deps.mjs` wired to `"predev"` in `package.json`.
@@ -31,11 +35,12 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 - **Full English syntax**: All code identifiers, comments, commit messages, and technical symbols must be clean, idiomatic English.
 
 ## 4. Security, Privacy & Data Integrity
-- Every download URL rendered on `/download` MUST pass `isTrustedDownloadUrl()` (`https://github.com/gnurendang/typing-freex/releases/download/`).
+- Every download URL rendered on `/download` (whether from SSG, `releases-snapshot.json`, `/api/releases`, or live fallback) MUST pass `isTrustedDownloadUrl()` (`https://github.com/gnurendang/typing-freex/releases/download/`).
 - Every release note body MUST be rendered through `renderSafeReleaseNotes()` (`src/lib/github/markdown.ts`, full HTML-escaping GFM renderer). Never pass raw untrusted HTML into `{@html}`.
+- `GITHUB_TOKEN` must remain strictly server-side (`download.astro`, `functions/api/releases.ts`, `netlify/functions/releases.ts`) and never leak to client bundles.
 - `functions/api/metrics.ts` and `netlify/functions/metrics.ts` MUST validate all inputs via `validateMetricPayload()`, use parameterized Neon SQL templates, NEVER store IP addresses, User-Agent strings, or cookies, and ALWAYS return `204` cleanly when `DATABASE_URL` / `NETLIFY_DATABASE_URL` is unset.
 - Client `beacon.ts` MUST respect `Do Not Track` and `Global Privacy Control`.
-- Keep `ReleaseExplorer.svelte` resilient to `0` releases, `0` stable releases when `Pre-releases` is unchecked, and HTTP `403`/`429` rate limits.
+- Keep `ReleaseExplorer.svelte` resilient to `0` releases, `0` stable releases when `Pre-releases` is unchecked, and HTTP `403`/`429` rate limits (never wiping already-rendered releases on manual Refresh error).
 
 ## 5. Mandatory License Headers (SPDX AGPL-3.0-only)
 - Every source file (`.ts`, `.mjs`, `.css`, `.astro`, `.svelte`, `.sh`, `.yml`, `.yaml`, `.toml`, `.sql`) MUST include the canonical `SPDX-License-Identifier: AGPL-3.0-only` header.

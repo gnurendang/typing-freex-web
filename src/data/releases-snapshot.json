@@ -1,0 +1,104 @@
+[
+  {
+    "id": 469845688,
+    "tag_name": "v0.1.1",
+    "name": "Typing FreeX v0.1.1",
+    "body": "## Typing FreeX v0.1.1\r\n\r\n### Changelog\r\n\r\n### Changed\r\n- **Content Delivery System:**\r\n  - Migrated from fragmented `json` and `md` files to **single, atomic `.contentpack` bundle** (120 KB).\r\n  - Implemented **LZMA2 compression** for optimized resource packaging.\r\n  - Added `content-pack-packager.mjs` build pipeline for automatic asset bundling and verification.\r\n- **User Experience:**\r\n  - Unified `profile.selectedContentPack` and `profile.lastSelectedSourceLanguage` for simplified state management.\r\n  - Eliminated redundant profile field `profile.isCustomTextUsed`.\r\n- **Persistence Layer:**\r\n  - Aligned `settings.store.svelte.ts` to utilize single `profile.selectedContentPackId` instead of separate language and custom text flags.\r\n- **Configuration Management:**\r\n  - Added `.contentpack` to `tauri.conf.json` asset resource configuration (`assets/contentpacks/**`).\r\n\r\n---\r\n\r\n### Download Artifacts (Strictly Offline Installers)\r\n\r\n| File | OS | Architecture | Format |\r\n| :--- | :--- | :--- | :--- |\r\n| `TypingFreeX-0.1.1-gnu-linux-x86_64.AppImage` | GNU/Linux | x86_64 (v1 baseline, glibc 2.35+) | Portable Offline AppImage |\r\n| `TypingFreeX-0.1.1-gnu-linux-x86_64.deb` | Debian / Ubuntu | x86_64 (v1 baseline, glibc 2.35+) | Debian Package (`.deb`) |\r\n| `TypingFreeX-0.1.1-gnu-linux-x86_64.flatpak` | GNU/Linux (Universal) | x86_64 (v1 baseline) | Flatpak Bundle (GNOME 51) |\r\n| `TypingFreeX-0.1.1-windows-x86_64-setup.exe` | Windows 10 / 11 | x86_64 (v1 baseline) | NSIS Offline Installer (LZMA + WebView2) |\r\n| `TypingFreeX-0.1.1-windows-x86_64.msi` | Windows 10 / 11 | x86_64 (v1 baseline) | Windows Offline MSI Installer |\r\n| `TypingFreeX-0.1.1-macos-arm64.dmg` | macOS 11+ | Apple Silicon (`arm64`) | Offline Disk Image (`.dmg`, ad-hoc signed) |\r\n| `TypingFreeX-0.1.1-macos-x86_64.dmg` | macOS 11+ | Intel (`x86_64`) | Offline Disk Image (`.dmg`, ad-hoc signed) |\r\n\r\n> **macOS Gatekeeper Note (FOSS Ad-Hoc Signed Build):** If macOS displays *\"damaged and can't be opened\"* after dragging `Typing FreeX.app` to `/Applications`, right-click the app and choose **Open**, or run `xattr -cr \"/Applications/Typing FreeX.app\"` in Terminal.\r\n\r\n---\r\n\r\n### Integrity Verification\r\n\r\nDownload `SHA256SUMS.txt` or `SHA512SUMS.txt` alongside your installer and verify:\r\n\r\n```bash\r\n# GNU/Linux\r\nsha256sum --check --ignore-missing SHA256SUMS.txt\r\nsha512sum --check --ignore-missing SHA512SUMS.txt\r\n\r\n# macOS\r\nshasum -a 256 -c SHA256SUMS.txt --ignore-missing\r\n```\r\n\r\n```powershell\r\n# Windows (PowerShell)\r\nGet-FileHash -Algorithm SHA256 .\\TypingFreeX-0.1.1-windows-x86_64-setup.exe\r\n```\r\n\r\n#### SHA256 Checksums (`SHA256SUMS.txt`)\r\n```text\r\nbfbedfa70474285faa648742812e399f730720c9b348b901d80a494e06f31bf3  TypingFreeX-0.1.1-gnu-linux-x86_64.AppImage\r\necb8aa9f664904fa4642470aa9445f346fd15b99cb3b3c5c3280422d9e62f215  TypingFreeX-0.1.1-gnu-linux-x86_64.deb\r\nce31d5fc2576678fb9f0a36525c410d333112cc7faf02ed82da520bee9385586  TypingFreeX-0.1.1-gnu-linux-x86_64.flatpak\r\n6bcb5c05cd3c920470c3f703fb395e1c8fe56ac9b08c6227105565fe0b03714d  TypingFreeX-0.1.1-macos-arm64.dmg\r\n5eeceac1cde4ee1e2f436973a8bf05e5c02db91cb73d465bd59194549f7d81f0  TypingFreeX-0.1.1-macos-x86_64.dmg\r\n3ca1b0b964a4d38e36e952634355cb0346ceb7a23ca90c3568d554285347adb0  TypingFreeX-0.1.1-windows-x86_64-setup.exe\r\ncca370d472ecb9f20275f0f4ff3047bdb5a5eddcd7c3b19307e56905115595ba  TypingFreeX-0.1.1-windows-x86_64.msi\r\n```\r\n\r\n#### SHA512 Checksums (`SHA512SUMS.txt`)\r\n```text\r\n922fa272d6056f09d8d81ae73e284d9a14c2485876a04ee3f82ff2a7d4cd144395d223401de725cc9023b94aebea742434eda29517e1f74742057d435dfededc  TypingFreeX-0.1.1-gnu-linux-x86_64.AppImage\r\n60a1afb69f3ffd95191c2c99cfcedc7a1f2951e2eb1220ec9b3c652724705c76449841e6b3a9e0032171d922e851ddadc3aaa215c00398fafa7f2d7eb2db2481  TypingFreeX-0.1.1-gnu-linux-x86_64.deb\r\n178573cc7fb9c095b389e9f84e6b1f77e7056f69458d66eea0cb8dddfb389a950d2545761596114401a9155cf96c48f4f98e0bcc55539d93d2cc68ccfb73838c  TypingFreeX-0.1.1-gnu-linux-x86_64.flatpak\r\n34138a268768af1e11231d53f7f0a9ff5b7ce23d220ef780587470ecacaf12fada079a2c6f6f5a88679eb0aee7eb12494311a48dbfbcfc0d6e874cc65d21c2fc  TypingFreeX-0.1.1-macos-arm64.dmg\r\n1a947e00ba4bba2c6950c59e163449077ce419850bd4218bbcaa03ebe9f8ebcd6094e12ad8ba2e4ab65921247a7d148746dc0767f3e4c73a88be1058aed9294d  TypingFreeX-0.1.1-macos-x86_64.dmg\r\n6eadf05818577c1f75135d8cd137f6a8875c71cebf30cd4c0fa097cd1bc30b12ce6f5d915575a90dfd97508578d5d816016f5a3f26687644cf512355981e1889  TypingFreeX-0.1.1-windows-x86_64-setup.exe\r\nbafd216eb5dd5df2c9ea374187e19eabaa6722ccafc596c68feadb9852bb4f0c4699640cc0596ab3adb9fd1c3418100a3795df685dca8f058ecaa57a7d696d5c  TypingFreeX-0.1.1-windows-x86_64.msi\r\n```\r\n\r\n---\r\n\r\n### Reproducible Build & Supply Chain Info\r\n- **`SOURCE_DATE_EPOCH`**: `1796426600`\r\n- **Rust Toolchain**: `rustc 1.100.1 (20ddd0171 2026-11-25)`\r\n- **Node.js / PNPM**: `v24.18.0` / `12.11.2`\r\n- **CPU Baselines**: `x86-64` (v1 baseline for GNU/Linux, Windows, Intel macOS) & `apple-m1` (Apple Silicon)\r\n- **Path Remapping**: `--remap-path-prefix` enabled for workspace and Cargo registry\r\n- **SBOM**: Included as `SBOM-rust.txt` (`cargo tree --locked`)\r\n- **GPG Signatures**: Not signed (GPG key not configured)\r\n- **License**: GNU Affero General Public License v3 (`AGPL-3.0-only`)\r\n",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-04T23:48:33Z",
+    "html_url": "https://github.com/gnurendang/typing-freex/releases/tag/v0.1.1",
+    "assets": [
+      {
+        "id": 834465068,
+        "name": "SBOM-rust.txt",
+        "size": 29587,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/SBOM-rust.txt",
+        "content_type": "text/plain",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465065,
+        "name": "SHA256SUMS.txt",
+        "size": 737,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/SHA256SUMS.txt",
+        "content_type": "text/plain",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465067,
+        "name": "SHA512SUMS.txt",
+        "size": 1185,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/SHA512SUMS.txt",
+        "content_type": "text/plain",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465070,
+        "name": "TypingFreeX-0.1.1-gnu-linux-x86_64.AppImage",
+        "size": 91789816,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-gnu-linux-x86_64.AppImage",
+        "content_type": "application/octet-stream",
+        "updated_at": "2026-12-04T23:45:20Z"
+      },
+      {
+        "id": 834465062,
+        "name": "TypingFreeX-0.1.1-gnu-linux-x86_64.deb",
+        "size": 12259718,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-gnu-linux-x86_64.deb",
+        "content_type": "application/x-debian-package",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465063,
+        "name": "TypingFreeX-0.1.1-gnu-linux-x86_64.flatpak",
+        "size": 11423192,
+        "download_count": 2,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-gnu-linux-x86_64.flatpak",
+        "content_type": "application/octet-stream",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465064,
+        "name": "TypingFreeX-0.1.1-macos-arm64.dmg",
+        "size": 12253835,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-macos-arm64.dmg",
+        "content_type": "application/x-apple-diskimage",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465069,
+        "name": "TypingFreeX-0.1.1-macos-x86_64.dmg",
+        "size": 12470028,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-macos-x86_64.dmg",
+        "content_type": "application/x-apple-diskimage",
+        "updated_at": "2026-12-04T23:45:18Z"
+      },
+      {
+        "id": 834465066,
+        "name": "TypingFreeX-0.1.1-windows-x86_64-setup.exe",
+        "size": 309674485,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-windows-x86_64-setup.exe",
+        "content_type": "application/x-msdos-program",
+        "updated_at": "2026-12-04T23:45:25Z"
+      },
+      {
+        "id": 834465074,
+        "name": "TypingFreeX-0.1.1-windows-x86_64.msi",
+        "size": 306819072,
+        "download_count": 1,
+        "browser_download_url": "https://github.com/gnurendang/typing-freex/releases/download/v0.1.1/TypingFreeX-0.1.1-windows-x86_64.msi",
+        "content_type": "application/x-msdownload",
+        "updated_at": "2026-12-04T23:45:26Z"
+      }
+    ]
+  }
+]

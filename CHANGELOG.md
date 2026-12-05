@@ -2,6 +2,18 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [2.8.0] - 2026-12-05
+
+### Added
+- **Cloudflare & Netlify Edge-Cached `/api/releases` (`functions/api/releases.ts`, `netlify/functions/releases.ts`)**: Dual-layer edge cache (`caches.default` + 5-min in-isolate memory), server-side `GITHUB_TOKEN` (5,000 req/hr), conditional `If-None-Match` ETag (`304` = 0 rate-limit cost), and `Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400`.
+- **Verified Build-Time Snapshot Fallback (`src/data/releases-snapshot.json`, `src/lib/github/snapshot.ts`)**: Seeded from live verified `v0.1.1` release metadata and wired into `src/pages/download.astro` so `/download` never bakes an empty `"Unable to load releases"` error state.
+- **Event-Driven Releases Guide (`docs/EVENT_DRIVEN_RELEASES.md`)**: 2-minute zero-cost setup wiring GitHub `Releases` Webhook directly to Cloudflare Pages Deploy Hook for automatic ~35s static rebuilds on every new release.
+
+### Improved
+- **Instant 0ms Zero-Flicker `/download` (`ReleaseExplorer.svelte`, `src/lib/github/client.ts`)**: Eliminated unconditional blocking `refreshLive()` on mount, migrated browser cache from `sessionStorage` (5 min) to persistent `localStorage` SWR (`tfx_gh_releases_v2`, 15 min fresh / 7-day stale backup), added `isResultNewer()` so fresh event-driven SSG deploys always beat stale cache, and made manual **Refresh** non-destructive on network errors.
+- **Expanded Unit Tests (`tests/github-releases.test.ts`)**: Added tests for `shouldBackgroundRevalidate()`, `isResultNewer()`, and `loadFallbackSnapshot()` allowlist validation.
+- **Documentation Sync**: Updated `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `AGENTS.md`, and `README.md`.
+
 ## [2.7.0] - 2026-12-04
 
 ### Added

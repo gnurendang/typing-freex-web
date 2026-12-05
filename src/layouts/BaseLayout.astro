@@ -49,9 +49,9 @@ const canonicalUrl = new URL(canonicalPath, Astro.site ?? 'https://typing-freex.
       <main class="flex-1">
         <slot />
       </main>
-      <Footer transition:persist="tfx-footer" />
+      <Footer />
     </div>
-    <BackToTop transition:persist="tfx-back-to-top" />
+    <BackToTop />
 
     <script>
       import { trackDonateClick, trackPageView } from '@/lib/metrics/beacon';

@@ -6,8 +6,11 @@ Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` director
 
 ## 1. Raising GitHub Releases API Rate Limit (`GITHUB_TOKEN`: 60 → 5,000 req/hour)
 
-During `pnpm build`, `src/pages/download.astro` fetches official release metadata from the GitHub Releases API (`gnurendang/typing-freex`).
-- **Without a token**: GitHub limits shared CI/build IPs to **60 requests/hour**.
+`GITHUB_TOKEN` is used in **two places** (strictly server-side, never exposed to browsers):
+1. During `pnpm build` in `src/pages/download.astro` (static HTML pre-rendering).
+2. At runtime inside `functions/api/releases.ts` / `netlify/functions/releases.ts` (edge-cached `/api/releases` proxy).
+
+- **Without a token**: GitHub limits shared CI/edge IPs to **60 requests/hour**.
 - **With a read-only `GITHUB_TOKEN`**: Your limit jumps to **5,000 requests/hour** with zero cost.
 
 ### How to Create a Safe Read-Only GitHub Token (Fine-Grained PAT)
@@ -27,11 +30,12 @@ During `pnpm build`, `src/pages/download.astro` fetches official release metadat
    - **Framework preset**: `Astro`
    - **Build command**: `pnpm build`
    - **Build output directory**: `dist`
-4. Add **Environment variables** (or **Settings → Variables and Secrets**):
+4. Add **Environment variables** (**Settings → Environment variables → Production**):
    - `NODE_VERSION` = `24`
-   - `GITHUB_TOKEN` = `github_pat_...`
+   - `GITHUB_TOKEN` = `github_pat_...` *(Encrypt/Secret — powers build-time SSG & runtime `functions/api/releases.ts`)*
    - `DATABASE_URL` = `postgresql://...` *(Optional Secret — powers `functions/api/metrics.ts` with Neon PostgreSQL; see [`docs/TELEMETRY_NEON.md`](TELEMETRY_NEON.md))*
 5. `public/_headers` automatically applies CSP and security headers on Cloudflare Pages.
+6. **Enable Event-Driven Auto-Rebuild on New Releases**: Follow [`docs/EVENT_DRIVEN_RELEASES.md`](EVENT_DRIVEN_RELEASES.md) (2-minute GitHub Webhook → Cloudflare Deploy Hook setup).
 
 ---
 

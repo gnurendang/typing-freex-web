@@ -71,10 +71,13 @@ export interface ReleaseEntry {
 
 export type ReleaseFetchStatus = 'ok' | 'empty' | 'error';
 
+export type ReleaseDataSource = 'build' | 'edge' | 'live' | 'cache' | 'snapshot';
+
 export interface ReleaseFetchResult {
   readonly status: ReleaseFetchStatus;
   readonly releases: readonly ReleaseEntry[];
   readonly fetchedAt: string;
-  readonly source: 'build' | 'live' | 'cache';
+  readonly source: ReleaseDataSource;
+  readonly etag?: string | null;
   readonly errorMessage?: string;
 }

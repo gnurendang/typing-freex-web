@@ -14,9 +14,11 @@ import type {
 export const GITHUB_OWNER = 'gnurendang';
 export const GITHUB_REPO = 'typing-freex';
 export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases?per_page=20`;
+export const EDGE_RELEASES_ENDPOINT = '/api/releases';
 
-const CACHE_KEY = 'tfx_gh_releases_v1';
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_KEY = 'tfx_gh_releases_v2';
+export const CLIENT_FRESH_TTL_MS = 15 * 60 * 1000; // 15 minutes fresh window
+export const CLIENT_MAX_STALE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days offline/error backup
 
 interface CachedPayload {
   readonly etag: string | null;
@@ -60,26 +62,162 @@ export interface FetchReleasesOptions {
   readonly forceRefresh?: boolean;
   readonly fetchImpl?: typeof fetch;
   readonly timeoutMs?: number;
+  readonly etag?: string | null;
 }
 
-function readClientCache(): CachedPayload | null {
-  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+function getClientStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
   try {
-    const raw = window.sessionStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as CachedPayload;
+    return window.localStorage ?? window.sessionStorage ?? null;
   } catch {
     return null;
   }
 }
 
-function writeClientCache(payload: CachedPayload): void {
-  if (typeof window === 'undefined' || !window.sessionStorage) return;
+export function readCachedReleases(now = Date.now()): CachedPayload | null {
+  const storage = getClientStorage();
+  if (!storage) return null;
   try {
-    window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    const raw = storage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedPayload;
+    if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.result) return null;
+    if (now - parsed.savedAt > CLIENT_MAX_STALE_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedReleases(result: ReleaseFetchResult, etag: string | null = null): void {
+  if (result.status !== 'ok' && result.status !== 'empty') return;
+  const storage = getClientStorage();
+  if (!storage) return;
+  try {
+    const payload: CachedPayload = {
+      etag: etag ?? result.etag ?? null,
+      savedAt: Date.now(),
+      result,
+    };
+    storage.setItem(CACHE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private-mode restrictions.
   }
+}
+
+/**
+ * Returns true if `fetchedAt` is older than `ttlMs` or invalid,
+ * meaning a silent background revalidation is worthwhile.
+ */
+export function shouldBackgroundRevalidate(
+  fetchedAt: string | undefined,
+  now = Date.now(),
+  ttlMs = CLIENT_FRESH_TTL_MS,
+): boolean {
+  if (!fetchedAt) return true;
+  const ts = Date.parse(fetchedAt);
+  if (!Number.isFinite(ts)) return true;
+  return now - ts >= ttlMs;
+}
+
+/**
+ * Determines whether `candidate` is strictly newer than `current`,
+ * ensuring a fresh event-driven SSG deploy always wins over older localStorage cache.
+ */
+export function isResultNewer(candidate: ReleaseFetchResult, current: ReleaseFetchResult): boolean {
+  if (candidate.status === 'error') return false;
+  if (current.status === 'error' || current.releases.length === 0) {
+    return candidate.releases.length > 0;
+  }
+  if (current.source === 'snapshot' && candidate.source !== 'snapshot') {
+    return true;
+  }
+
+  const candTs = Date.parse(candidate.fetchedAt);
+  const currTs = Date.parse(current.fetchedAt);
+  if (Number.isFinite(candTs) && Number.isFinite(currTs) && candTs !== currTs) {
+    return candTs > currTs;
+  }
+
+  // Tie-breaker: compare latest release publishedAt timestamp.
+  const candLatest = Date.parse(candidate.releases[0]?.publishedAt ?? '');
+  const currLatest = Date.parse(current.releases[0]?.publishedAt ?? '');
+  if (Number.isFinite(candLatest) && Number.isFinite(currLatest)) {
+    return candLatest > currLatest;
+  }
+
+  return false;
+}
+
+function isValidEdgeReleasePayload(value: unknown): value is ReleaseFetchResult {
+  if (!value || typeof value !== 'object') return false;
+  const obj = value as Record<string, unknown>;
+  return (
+    (obj.status === 'ok' || obj.status === 'empty') &&
+    Array.isArray(obj.releases) &&
+    typeof obj.fetchedAt === 'string'
+  );
+}
+
+/**
+ * Smart browser-first fetcher:
+ * 1. Returns fresh localStorage cache immediately unless `forceRefresh` is true.
+ * 2. Queries same-origin `/api/releases` (Cloudflare / Netlify Edge cached with server GITHUB_TOKEN).
+ * 3. Falls back cleanly to direct GitHub Releases API (with ETag) only if `/api/releases` is unavailable
+ *    (such as local `pnpm dev` without edge functions).
+ */
+export async function fetchReleasesSmart(
+  options: FetchReleasesOptions = {},
+): Promise<ReleaseFetchResult> {
+  const isBrowser = typeof window !== 'undefined';
+  const fetchFn = options.fetchImpl ?? fetch;
+  const timeoutMs = options.timeoutMs ?? 8000;
+
+  const cached = isBrowser ? readCachedReleases() : null;
+  if (
+    isBrowser &&
+    !options.forceRefresh &&
+    cached &&
+    Date.now() - cached.savedAt < CLIENT_FRESH_TTL_MS
+  ) {
+    return { ...cached.result, source: 'cache' };
+  }
+
+  if (isBrowser) {
+    const edgeUrl = options.forceRefresh
+      ? `${EDGE_RELEASES_ENDPOINT}?refresh=1`
+      : EDGE_RELEASES_ENDPOINT;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetchFn(edgeUrl, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type') ?? '';
+        if (contentType.includes('application/json')) {
+          const parsed = (await response.json()) as unknown;
+          if (isValidEdgeReleasePayload(parsed)) {
+            const edgeResult: ReleaseFetchResult = {
+              ...parsed,
+              source: 'edge',
+            };
+            writeCachedReleases(edgeResult, response.headers.get('etag') ?? parsed.etag ?? null);
+            return edgeResult;
+          }
+        }
+      }
+    } catch {
+      // Fall through cleanly to direct GitHub API fallback (e.g. local dev without Functions).
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return fetchGitHubReleases(options);
 }
 
 export async function fetchGitHubReleases(
@@ -89,12 +227,12 @@ export async function fetchGitHubReleases(
   const fetchFn = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? 8000;
 
-  const cached = isBrowser ? readClientCache() : null;
+  const cached = isBrowser ? readCachedReleases() : null;
   if (
     isBrowser &&
     !options.forceRefresh &&
     cached &&
-    Date.now() - cached.savedAt < CACHE_TTL_MS
+    Date.now() - cached.savedAt < CLIENT_FRESH_TTL_MS
   ) {
     return { ...cached.result, source: 'cache' };
   }
@@ -108,8 +246,9 @@ export async function fetchGitHubReleases(
     headers.Authorization = `Bearer ${options.token}`;
   }
 
-  if (isBrowser && cached?.etag) {
-    headers['If-None-Match'] = cached.etag;
+  const conditionalEtag = options.etag ?? (isBrowser ? cached?.etag : null);
+  if (conditionalEtag) {
+    headers['If-None-Match'] = conditionalEtag;
   }
 
   const controller = new AbortController();
@@ -122,13 +261,13 @@ export async function fetchGitHubReleases(
     });
 
     if (response.status === 304 && cached) {
-      const refreshed: CachedPayload = {
-        etag: cached.etag,
-        savedAt: Date.now(),
-        result: { ...cached.result, fetchedAt: new Date().toISOString(), source: 'cache' },
+      const refreshed: ReleaseFetchResult = {
+        ...cached.result,
+        fetchedAt: new Date().toISOString(),
+        source: 'cache',
       };
-      writeClientCache(refreshed);
-      return refreshed.result;
+      writeCachedReleases(refreshed, cached.etag);
+      return refreshed;
     }
 
     if (!response.ok) {
@@ -139,7 +278,7 @@ export async function fetchGitHubReleases(
         fetchedAt: new Date().toISOString(),
         source: isBrowser ? 'live' : 'build',
         errorMessage: rateLimited
-          ? 'GitHub API rate limit reached. Please retry in a few minutes or open GitHub Releases directly.'
+          ? 'GitHub API rate limit reached. Please retry in a few minutes.'
           : `GitHub API returned HTTP ${response.status}.`,
       };
     }
@@ -156,19 +295,17 @@ export async function fetchGitHubReleases(
     }
 
     const releases = normalizeReleases(payload as GitHubReleaseRaw[]);
+    const etag = response.headers.get('etag');
     const result: ReleaseFetchResult = {
       status: releases.length > 0 ? 'ok' : 'empty',
       releases,
       fetchedAt: new Date().toISOString(),
       source: isBrowser ? 'live' : 'build',
+      etag,
     };
 
     if (isBrowser) {
-      writeClientCache({
-        etag: response.headers.get('etag'),
-        savedAt: Date.now(),
-        result,
-      });
+      writeCachedReleases(result, etag);
     }
 
     return result;

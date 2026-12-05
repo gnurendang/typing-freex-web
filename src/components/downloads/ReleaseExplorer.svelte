@@ -5,7 +5,13 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { fetchGitHubReleases } from '@/lib/github/client';
+  import {
+    fetchReleasesSmart,
+    isResultNewer,
+    readCachedReleases,
+    shouldBackgroundRevalidate,
+    writeCachedReleases,
+  } from '@/lib/github/client';
   import { getBrowserVisitorOs, type VisitorOs } from '@/lib/github/os-detect';
   import type { ClassifiedAsset, OperatingSystem, ReleaseEntry, ReleaseFetchResult } from '@/lib/github/types';
   import AssetRow from './AssetRow.svelte';
@@ -24,6 +30,7 @@
   let activeOs = $state<VisitorOs>('linux');
   let showPrereleases = $state<boolean>(true);
   let isRefreshing = $state<boolean>(false);
+  let refreshNotice = $state<string>('');
 
   const visibleReleases = $derived(
     showPrereleases ? data.releases : data.releases.filter((r) => !r.isPrerelease),
@@ -74,27 +81,66 @@
     }
   }
 
-  async function refreshLive(force = true): Promise<void> {
+  /**
+   * Revalidates releases via Edge-cached `/api/releases` (with local dev fallback).
+   * - `silent = true`: runs invisibly in background without flipping `isRefreshing` or showing errors.
+   * - `silent = false`: triggered by explicit user click on "Refresh"; never wipes valid rendered releases on failure.
+   */
+  async function syncReleases(options: { force: boolean; silent: boolean }): Promise<void> {
     if (isRefreshing) return;
-    isRefreshing = true;
+    if (!options.silent) {
+      isRefreshing = true;
+      refreshNotice = '';
+    }
+
     try {
-      const fresh = await fetchGitHubReleases({ forceRefresh: force });
+      const fresh = await fetchReleasesSmart({ forceRefresh: options.force });
       if (fresh.status === 'ok' || fresh.status === 'empty') {
-        data = fresh;
-        if (!selectedTag && fresh.releases[0]) {
-          selectedTag = fresh.releases[0].tagName;
+        if (options.force || isResultNewer(fresh, data) || data.releases.length === 0) {
+          data = fresh;
+          if (!selectedTag && fresh.releases[0]) {
+            selectedTag = fresh.releases[0].tagName;
+          }
         }
-      } else if (data.releases.length === 0) {
-        data = fresh;
+        refreshNotice = '';
+      } else if (!options.silent) {
+        if (data.releases.length === 0) {
+          data = fresh;
+        } else {
+          refreshNotice = 'Could not check for newer releases right now. Showing latest verified builds.';
+        }
       }
     } finally {
-      isRefreshing = false;
+      if (!options.silent) {
+        isRefreshing = false;
+      }
     }
   }
 
   onMount(() => {
     activeOs = getBrowserVisitorOs();
-    void refreshLive(false);
+
+    // 1. Reconcile SSG initialData with persistent localStorage cache in 0ms (zero network).
+    const cached = readCachedReleases();
+    if (cached && isResultNewer(cached.result, data)) {
+      data = { ...cached.result, source: 'cache' };
+      if (!selectedTag && cached.result.releases[0]) {
+        selectedTag = cached.result.releases[0].tagName;
+      }
+    } else if (data.status === 'ok' && data.source === 'build') {
+      // Fresh event-driven SSG deploy wins immediately and warms localStorage.
+      writeCachedReleases(data);
+    }
+
+    // 2. Only revalidate silently in the background if active data is stale (> 15 min) or came from snapshot/error.
+    const needsBackgroundSync =
+      data.status === 'error' ||
+      data.source === 'snapshot' ||
+      shouldBackgroundRevalidate(data.fetchedAt);
+
+    if (needsBackgroundSync) {
+      void syncReleases({ force: false, silent: true });
+    }
   });
 </script>
 
@@ -105,7 +151,7 @@
       <p class="mt-1 text-amber-900/80">Please wait a moment and try checking again.</p>
       <button
         type="button"
-        onclick={() => refreshLive(true)}
+        onclick={() => syncReleases({ force: true, silent: false })}
         disabled={isRefreshing}
         class="btn btn-sm mt-4 rounded-lg border-amber-300 bg-white text-amber-950 hover:bg-amber-50"
       >
@@ -115,7 +161,7 @@
   {:else if data.releases.length === 0}
     <EmptyReleaseState
       isChecking={isRefreshing}
-      onRefresh={() => refreshLive(true)}
+      onRefresh={() => syncReleases({ force: true, silent: false })}
     />
   {:else if selectedRelease}
     <!-- Clean Inline Version Toolbar -->
@@ -135,6 +181,9 @@
             &middot; {selectedRelease.totalDownloads.toLocaleString('en-US')} downloads
           {/if}
         </p>
+        {#if refreshNotice}
+          <p role="status" class="mt-1.5 text-xs text-amber-700">{refreshNotice}</p>
+        {/if}
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
@@ -160,7 +209,7 @@
 
         <button
           type="button"
-          onclick={() => refreshLive(true)}
+          onclick={() => syncReleases({ force: true, silent: false })}
           disabled={isRefreshing}
           class="btn btn-ghost btn-xs text-slate-600 hover:text-slate-900"
         >
