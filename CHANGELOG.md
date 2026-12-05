@@ -2,6 +2,16 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [2.9.0] - 2026-12-05
+
+### Improved
+- **Professional Desktop Software `/download` UX (`ReleaseExplorer.svelte`, `AssetRow.svelte`)**:
+  - Removed confusing raw GitHub per-file and aggregate download counters (`1 downloads`, `2 downloads`, `11 downloads`) and ambiguous raw file counts (`10 files`).
+  - Deduplicated version tag display when `selectedRelease.title` already contains `tagName` (eliminating `Typing FreeX v0.1.1 v0.1.1`), replacing the metadata subtitle with clean `Released Dec 5, 2026 · Stable · GNU AGPL-3.0`.
+  - Added an auto-detected **Recommended for Your OS** primary download strip holding the single bold `#1d7bf2` CTA while keeping all rows in the tabbed platform list below in Quiet Chrome (`border-slate-300 bg-white`).
+  - Simplified the *Previous Versions* table to `Version`, `Released`, `Channel`, and `Action`.
+- **Documentation Sync**: Updated `docs/DESIGN_SYSTEM.md`, `AGENTS.md`, and `README.md`.
+
 ## [2.8.0] - 2026-12-05
 
 ### Added

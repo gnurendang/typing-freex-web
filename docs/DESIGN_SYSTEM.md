@@ -1,6 +1,6 @@
 # Design System & Anti-AI-Slop Invariants (`docs/DESIGN_SYSTEM.md`)
 
-This document locks the visual identity, mobile responsive rhythm, wave geometry, carousel behavior, Trakteer donation presentation, and **2026 Anti-AI-Slop rules** of **Typing FreeX — Official Website** so future contributors and AI agents never introduce visual regressions or generic AI templates.
+This document locks the visual identity, mobile responsive rhythm, professional download portal standards, wave geometry, carousel behavior, Trakteer donation presentation, and **2026 Anti-AI-Slop rules** of **Typing FreeX — Official Website** so future contributors and AI agents never introduce visual regressions or generic AI templates.
 
 ---
 
@@ -15,7 +15,7 @@ The website matches the native desktop aesthetic of Typing FreeX (dark obsidian 
 | `--color-brand-azure` | `#1d7bf2` | Primary accent, links, active tabs, primary Download CTA |
 | `--color-brand-sky` | `#0ea5e9` | Feature icon badge & Back-to-Top gradient highlight |
 | `--color-canvas-outer` | `#edf3fa` | Outer desktop viewport background |
-| `--color-surface-card` | `#f7f9fc` | Feature cards |
+| `--color-surface-card` | `#f7f9fc` | Feature cards & Recommended installer strip |
 | `--color-ink-heading` | `#0f172a` | Primary headings |
 | `--color-ink-body` | `#475569` | Body copy |
 | Trakteer Accent | `#be1e2d` | Used **exclusively** for the Trakteer CTA button to harmonize with the red Trakteer QR code (`6.2:1` white-text contrast) |
@@ -50,14 +50,22 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 
 ---
 
-## 5. Zero GitHub Clutter Outside Footer
+## 5. Professional Download Portal Standards (`/download`)
+
+- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean, trustworthy metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`, and `{filename} · {sizeFormatted}` on installer rows).
+- **Deduplicate Version Tags**: Only render `tagName` beside the release title if `!title.includes(tagName)`.
+- **Auto-Detected Primary Recommended Strip**: Lead `/download` with one clean `#f7f9fc` Recommended Installer strip for the active/detected OS holding the **single** bold `#1d7bf2` primary CTA, while all rows in the tabbed platform list below use Quiet Chrome (`border-slate-300 bg-white text-slate-700`).
+
+---
+
+## 6. Zero GitHub Clutter Outside Footer
 
 - **Do NOT** place GitHub repository, releases, or issues links—or repetitive `GitHub` / `gnurendang/typing-freex` strings—in Hero, Features, FAQ, Donate, Privacy, or `/download` UI chrome.
 - **Footer (`src/components/layout/Footer.astro`)** is the **sole official home** for Source Code, Releases, Issue Tracker, and GitHub icon links.
 
 ---
 
-## 6. Mandatory 2026 Anti-AI-Slop Rules
+## 7. Mandatory 2026 Anti-AI-Slop Rules
 
 Every page and component MUST obey these concrete craft rules:
 1. **NO Decorative Status Dots or Fake Telemetry Bars**: Never render `● Status: ...` bars or glowing green dots on non-monitoring pages (including `/download`).

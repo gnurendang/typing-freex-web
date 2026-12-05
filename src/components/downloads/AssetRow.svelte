@@ -11,9 +11,10 @@
   interface Props {
     asset: ClassifiedAsset;
     highlighted?: boolean;
+    primaryCta?: boolean;
   }
 
-  let { asset, highlighted = false }: Props = $props();
+  let { asset, highlighted = false, primaryCta = false }: Props = $props();
 
   const iconMeta = $derived.by((): { name: PlatformIconName; colorClass: string } => {
     switch (asset.format) {
@@ -58,9 +59,6 @@
       <p class="text-xs text-slate-600">{asset.description}</p>
       <p class="truncate font-mono text-xs text-slate-400">
         {asset.name} &middot; {asset.sizeFormatted}
-        {#if asset.downloadCount > 0}
-          &middot; {asset.downloadCount.toLocaleString('en-US')} downloads
-        {/if}
       </p>
     </div>
   </div>
@@ -70,7 +68,7 @@
     rel="noopener noreferrer"
     onclick={() => trackDownloadClick(asset.os, asset.format)}
     class={`btn btn-sm shrink-0 rounded-lg ${
-      highlighted
+      primaryCta
         ? 'border-[#1d7bf2] bg-[#1d7bf2] text-white hover:border-[#133b7c] hover:bg-[#133b7c]'
         : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-50'
     }`}
