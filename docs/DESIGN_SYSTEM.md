@@ -12,10 +12,10 @@ The website matches the native desktop aesthetic of Typing FreeX (dark obsidian 
 | :--- | :--- | :--- |
 | `--color-brand-obsidian` | `#0b1220` | Hero & Footer gradient start |
 | `--color-brand-cobalt` | `#133b7c` | Hero & Footer gradient midpoint, hover text on white surfaces |
-| `--color-brand-azure` | `#1d7bf2` | Primary accent, links, active tabs, primary Download CTA |
+| `--color-brand-azure` | `#1d7bf2` | Primary accent, links, active tabs, hover CTA accent |
 | `--color-brand-sky` | `#0ea5e9` | Feature icon badge & Back-to-Top gradient highlight |
 | `--color-canvas-outer` | `#edf3fa` | Outer desktop viewport background |
-| `--color-surface-card` | `#f7f9fc` | Feature cards & Recommended installer strip |
+| `--color-surface-card` | `#f7f9fc` | Feature cards |
 | `--color-ink-heading` | `#0f172a` | Primary headings |
 | `--color-ink-body` | `#475569` | Body copy |
 | Trakteer Accent | `#be1e2d` | Used **exclusively** for the Trakteer CTA button to harmonize with the red Trakteer QR code (`6.2:1` white-text contrast) |
@@ -54,13 +54,13 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 
 ## 5. Professional Download Portal & WCAG 2.1 AA Standards (`/download`)
 
-- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean, trustworthy metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`).
+- **Neutral, Equal-Footing User Choice (No "Recommended" Banners or Labels)**: Do **not** render "Recommended" cards, strips, or labels dictating a single format to users. Pre-select the visitor's OS tab automatically (`GNU/Linux`, `Windows`, `macOS`) and present all installer formats equally in Quiet Chrome (`border-slate-300 bg-white text-slate-800 hover:border-[#1d7bf2] hover:bg-[#1d7bf2] hover:text-white`).
+- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`).
 - **Deduplicate Version Tags**: Only render `tagName` beside the release title if `!title.includes(tagName)`.
 - **Un-Truncated File Sizes & Full Filenames**: Always place `{asset.sizeFormatted}` (`87.5 MiB`, `11.7 MiB`, `10.9 MiB`) with `shrink-0` in the format/architecture header row—NEVER inside a `truncate` container alongside `{asset.name}`. Render `{asset.name}` on its own `break-all` line so mobile users can read the complete filename and size without ellipsis clipping.
 - **WCAG 2.1 AA Contrast & Mobile Touch Targets**:
   - Never use `text-slate-400` (`2.56:1`, fails WCAG AA) for readable text on white backgrounds; use `text-slate-500` (`4.76:1`) minimum and `text-slate-600` (`7.58:1`) for key metadata.
   - Keep all interactive mobile buttons and OS tabs at `min-h-[44px]` with visible `focus-visible` outlines and unique `aria-label` descriptions on every Download link.
-- **Auto-Detected Primary Recommended Strip**: Lead `/download` with one clean `#f7f9fc` Recommended Installer strip for the active/detected OS holding the **single** bold `#1d7bf2` primary CTA, while all rows in the tabbed platform list below use Quiet Chrome (`border-slate-300 bg-white text-slate-700`).
 
 ---
 
@@ -76,6 +76,6 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 Every page and component MUST obey these concrete craft rules:
 1. **NO Decorative Status Dots or Fake Telemetry Bars**: Never render `● Status: ...` bars or glowing green dots on non-monitoring pages (including `/download`).
 2. **NO Pill-Badge Soup**: Never stack decorative pill badges above headings (`Official Release Feed Connected`, `SHA256 · GPG · SLSA`, etc.). Use clean typography and whitespace hierarchy instead.
-3. **Quiet Chrome (DaisyUI Blueprint Rule 12)**: Keep secondary actions (`Refresh`, `Check Again`, `Copy`, non-recommended downloads) neutral (`btn-ghost` or `border-slate-300 bg-white`). Reserve bold accent fills strictly for the single primary CTA per view.
+3. **Quiet Chrome (DaisyUI Blueprint Rule 12)**: Keep secondary actions (`Refresh`, `Check Again`, `Copy`, installer rows) neutral (`btn-ghost` or `border-slate-300 bg-white`).
 4. **NO Card-in-Card Nesting**: Avoid wrapping lists, empty states, or verification commands inside nested bordered boxes. Prefer horizontal hairline dividers (`border-slate-200`, `divide-y`), clean multi-column typographic grids, and collapsible `<details>` disclosures.
 5. **Lossless WebP for QR Codes**: Always encode QR codes (such as `public/images/trakteer-qr.webp`) with `lossless=True` so QR modules stay razor-sharp for every mobile camera.

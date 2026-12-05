@@ -14,7 +14,6 @@
   } from '@/lib/github/client';
   import { getBrowserVisitorOs, type VisitorOs } from '@/lib/github/os-detect';
   import type { ClassifiedAsset, OperatingSystem, ReleaseEntry, ReleaseFetchResult } from '@/lib/github/types';
-  import { trackDownloadClick } from '@/lib/metrics/beacon';
   import AssetRow from './AssetRow.svelte';
   import VerifyDrawer from './VerifyDrawer.svelte';
   import EmptyReleaseState from './EmptyReleaseState.svelte';
@@ -53,20 +52,12 @@
     { id: 'macos', label: 'macOS' },
   ];
 
-  const activeOsLabel = $derived(
-    osTabs.find((tab) => tab.id === activeOs)?.label ?? 'GNU/Linux',
-  );
-
   function assetsForOs(release: ReleaseEntry, os: OperatingSystem): readonly ClassifiedAsset[] {
     return release.assets.filter((asset) => asset.os === os);
   }
 
   const currentOsAssets = $derived(
     selectedRelease ? assetsForOs(selectedRelease, activeOs) : [],
-  );
-
-  const recommendedAsset = $derived<ClassifiedAsset | undefined>(
-    currentOsAssets.find((asset) => asset.isRecommendedDefault) ?? currentOsAssets[0],
   );
 
   const otherAssets = $derived(
@@ -228,48 +219,6 @@
       </div>
     </div>
 
-    <!-- Primary Auto-Detected Recommended Installer Strip (Single Primary CTA per View) -->
-    {#if recommendedAsset}
-      <div class="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-[#f7f9fc] p-5 sm:flex-row sm:items-center sm:p-6">
-        <div class="flex min-w-0 items-start gap-3.5 sm:gap-4">
-          <div class="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-slate-900 ring-1 ring-slate-200/80">
-            <PlatformIcon name={activeOs} class="h-5 w-5" />
-          </div>
-
-          <div class="min-w-0 space-y-1">
-            <p class="text-xs font-semibold tracking-wide text-[#1d7bf2]">
-              Recommended for {activeOsLabel}
-            </p>
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span class="text-base font-bold text-slate-900">{recommendedAsset.format}</span>
-              {#if recommendedAsset.arch !== 'unknown'}
-                <span class="font-mono text-xs text-slate-600">({recommendedAsset.arch})</span>
-              {/if}
-              <span class="shrink-0 font-mono text-xs font-medium text-slate-600">
-                &middot; {recommendedAsset.sizeFormatted}
-              </span>
-            </div>
-            <p class="text-xs leading-relaxed text-slate-600">{recommendedAsset.description}</p>
-            <p class="break-all font-mono text-[11px] leading-relaxed text-slate-500">
-              {recommendedAsset.name}
-            </p>
-          </div>
-        </div>
-
-        <a
-          href={recommendedAsset.downloadUrl}
-          rel="noopener noreferrer"
-          onclick={() => trackDownloadClick(recommendedAsset.os, recommendedAsset.format)}
-          class="btn min-h-[44px] w-full shrink-0 rounded-xl border-[#1d7bf2] bg-[#1d7bf2] px-5 text-sm font-semibold text-white shadow-xs transition hover:border-[#133b7c] hover:bg-[#133b7c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2] sm:w-auto"
-        >
-          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-          </svg>
-          <span>Download for {activeOsLabel}</span>
-        </a>
-      </div>
-    {/if}
-
     <!-- Clean Underline OS Tabs with Official OS Logos (WCAG AA Contrast & 44px Mobile Tap Height) -->
     <div role="tablist" aria-label="Select operating system" class="flex flex-wrap gap-x-5 gap-y-1 border-b border-slate-200 sm:gap-x-6">
       {#each osTabs as tab (tab.id)}
@@ -292,12 +241,12 @@
       {/each}
     </div>
 
-    <!-- Clean Divided Installer List (Quiet Chrome) -->
+    <!-- Clean Divided Installer List (Equal-Footing Quiet Chrome) -->
     <div>
       {#if currentOsAssets.length > 0}
         <div class="divide-y divide-slate-200">
           {#each currentOsAssets as asset (asset.id)}
-            <AssetRow {asset} highlighted={asset.isRecommendedDefault} />
+            <AssetRow {asset} />
           {/each}
         </div>
       {:else}
