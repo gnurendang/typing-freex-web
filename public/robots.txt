@@ -1,2 +1,8 @@
+# Typing FreeX — Official Website
+# SPDX-License-Identifier: AGPL-3.0-only
+
 User-agent: *
 Allow: /
+Disallow: /api/
+
+Sitemap: https://typing-freex.unix.my.id/sitemap-index.xml

@@ -1,6 +1,6 @@
 {
   "name": "typing-freex-website",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "type": "module",
   "description": "Official landing page and verified desktop download portal for Typing FreeX free software",
@@ -21,6 +21,7 @@
     "license:add": "bash scripts/ci/check-license.sh --add"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
     "@astrojs/svelte": "^9.1.6",
     "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.5",

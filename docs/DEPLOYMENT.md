@@ -2,6 +2,9 @@
 
 Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` directory deploys cleanly to **Cloudflare Pages**, **Netlify**, **Vercel**, or **GitHub Pages**.
 
+- **Primary Canonical Domain:** `https://typing-freex.unix.my.id`
+- **Cloudflare Pages Mirror:** `https://typing-freex.pages.dev` (see [`docs/SEO.md`](SEO.md) for canonical consolidation & optional 301 redirect)
+
 ---
 
 ## 1. Raising GitHub Releases API Rate Limit (`GITHUB_TOKEN`: 60 → 5,000 req/hour)
@@ -34,8 +37,9 @@ Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` director
    - `NODE_VERSION` = `24`
    - `GITHUB_TOKEN` = `github_pat_...` *(Encrypt/Secret — powers build-time SSG & runtime `functions/api/releases.ts`)*
    - `DATABASE_URL` = `postgresql://...` *(Optional Secret — powers `functions/api/metrics.ts` with Neon PostgreSQL; see [`docs/TELEMETRY_NEON.md`](TELEMETRY_NEON.md))*
-5. `public/_headers` automatically applies CSP and security headers on Cloudflare Pages.
-6. **Enable Event-Driven Auto-Rebuild on New Releases**: Follow [`docs/EVENT_DRIVEN_RELEASES.md`](EVENT_DRIVEN_RELEASES.md) (2-minute GitHub Webhook → Cloudflare Deploy Hook setup).
+5. Attach your custom domain `typing-freex.unix.my.id` under **Custom domains** and follow [`docs/SEO.md`](SEO.md) to submit `sitemap-index.xml` to Google Search Console & Bing Webmaster Tools.
+6. `public/_headers` automatically applies CSP and security headers on Cloudflare Pages.
+7. **Enable Event-Driven Auto-Rebuild on New Releases**: Follow [`docs/EVENT_DRIVEN_RELEASES.md`](EVENT_DRIVEN_RELEASES.md) (2-minute GitHub Webhook → Cloudflare Deploy Hook setup).
 
 ---
 
@@ -46,7 +50,6 @@ Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` director
 3. Add Environment Variables under **Project configuration → Environment variables**:
    - `GITHUB_TOKEN` = `github_pat_...`
    - `DATABASE_URL` = `postgresql://...` *(Optional — powers `netlify/functions/metrics.ts` with Neon PostgreSQL)*
-4. To turn off the "Powered by Netlify" badge (if available on your plan): **Project configuration → General → Powered by Netlify badge → Off**.
 
 ---
 

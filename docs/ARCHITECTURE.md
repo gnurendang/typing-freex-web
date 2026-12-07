@@ -1,8 +1,12 @@
 # Architecture Overview
 
 ## Design Philosophy
-The project follows **UNIX modularity**, **Astro's Island Architecture**, **native SPA-like transitions (`<ClientRouter />`)**, **60-second event-driven release caching**, and **modern bundle tree-shaking**:
+The project follows **UNIX modularity**, **Astro's Island Architecture**, **native SPA-like transitions (`<ClientRouter />`)**, **60-second event-driven release caching**, **zero-JS static SEO (`@astrojs/sitemap` + JSON-LD)**, and **modern bundle tree-shaking**:
 - Static HTML & CSS by default (`output: 'static'`, `trailingSlash: 'never'`, `compressHTML: true`).
+- **Official Astro 7 SEO & Structured Data Layer (`docs/SEO.md`)**:
+  - Canonical origin set to `https://typing-freex.unix.my.id` in `astro.config.ts` and `src/config/site.ts` (consolidating authority from `typing-freex.pages.dev`).
+  - Official `@astrojs/sitemap` generates `sitemap-index.xml` and `sitemap-0.xml` (excluding `/404`), advertised in `public/robots.txt` and `SeoHead.astro`.
+  - `src/lib/seo/jsonld.ts` builds XSS-safe Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`) rendered statically in `<head>` with 0 bytes of runtime JS.
 - **4-Layer Event-Driven `/download` Pipeline (`docs/EVENT_DRIVEN_RELEASES.md`)**:
   1. **Instant Static HTML (SSG) + Verified Snapshot Fallback**: `download.astro` pre-renders releases at build time and falls back to `src/data/releases-snapshot.json` via `loadFallbackSnapshot()` if GitHub API is unreachable—guaranteeing `0ms` paint and zero baked error pages.
   2. **Event-Driven Auto-Rebuild**: Native GitHub `Releases` webhook on `gnurendang/typing-freex` triggers a Cloudflare Pages Deploy Hook whenever a release is published or edited (zero cron polling).
@@ -20,8 +24,9 @@ The project follows **UNIX modularity**, **Astro's Island Architecture**, **nati
 - See [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) for locked visual, mobile responsive, Laptop mockup, wave, Trakteer, and 2026 Anti-AI-Slop invariants.
 
 ## Layer Breakdown
-1. **Build & Bundler Layer (`vite.config.ts`, `astro.config.ts`, `scripts/ensure-deps.mjs`)**: Vite bundler/plugin config, Astro routing/prefetch config, and dev dependency guard.
+1. **Build & Bundler Layer (`vite.config.ts`, `astro.config.ts`, `scripts/ensure-deps.mjs`)**: Vite bundler/plugin config, Astro routing/prefetch/`@astrojs/sitemap` config, and dev dependency guard.
 2. **Configuration Layer (`src/config/`)**: Static, strongly-typed content definitions (`site.ts`, `features.ts`, `faq.ts`, `privacy.ts`, `donate.ts`).
-3. **GitHub Releases Domain & Edge Layer (`src/lib/github/`, `src/data/releases-snapshot.json`, `functions/api/releases.ts`, `netlify/functions/releases.ts`)**: `types.ts`, `classifier.ts`, `markdown.ts` (full responsive XSS-safe GFM renderer), `client.ts` (60s `localStorage` SWR + `/api/releases` smart fetcher), `snapshot.ts`, `os-detect.ts`.
-4. **Anonymous Telemetry Layer (`src/lib/metrics/`, `functions/api/metrics.ts`, `netlify/functions/metrics.ts`, `db/migrations/001_daily_metrics.sql`)**: Strict allowlist validator, non-blocking `sendBeacon` client honoring DNT/GPC, and Cloudflare Pages / Netlify Functions writing daily aggregate counts to Neon PostgreSQL with zero PII.
-5. **Presentation Layer (`src/layouts/`, `src/components/`, `src/pages/`)**: `BaseLayout.astro` (`<ClientRouter />`), `Navbar.astro` (frameless mobile hamburger + out-of-flow floating overlay), `WaveDivider.astro` (2px Android seam-cap), `HeroCarousel.astro` (Laptop mockup), `PlatformIcon.svelte`, and `ReleaseExplorer.svelte`.
+3. **SEO & Structured Data Layer (`src/lib/seo/jsonld.ts`, `src/components/layout/SeoHead.astro`, `public/robots.txt`, `public/site.webmanifest`)**: Canonical tags, absolute Open Graph/Twitter cards, XML sitemap discovery, and Schema.org JSON-LD.
+4. **GitHub Releases Domain & Edge Layer (`src/lib/github/`, `src/data/releases-snapshot.json`, `functions/api/releases.ts`, `netlify/functions/releases.ts`)**: `types.ts`, `classifier.ts`, `markdown.ts`, `client.ts`, `snapshot.ts`, `os-detect.ts`.
+5. **Anonymous Telemetry Layer (`src/lib/metrics/`, `functions/api/metrics.ts`, `netlify/functions/metrics.ts`, `db/migrations/001_daily_metrics.sql`)**: Strict allowlist validator, non-blocking `sendBeacon` client honoring DNT/GPC, and Cloudflare Pages / Netlify Functions writing daily aggregate counts to Neon PostgreSQL with zero PII.
+6. **Presentation Layer (`src/layouts/`, `src/components/`, `src/pages/`)**: `BaseLayout.astro` (`<ClientRouter />`), `SeoHead.astro`, `Navbar.astro`, `WaveDivider.astro`, `HeroCarousel.astro`, `PlatformIcon.svelte`, and `ReleaseExplorer.svelte`.

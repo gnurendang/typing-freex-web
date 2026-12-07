@@ -8,6 +8,10 @@ import SubpageHeader from '@/components/layout/SubpageHeader.astro';
 import ReleaseExplorer from '@/components/downloads/ReleaseExplorer.svelte';
 import { fetchGitHubReleases } from '@/lib/github/client';
 import { loadFallbackSnapshot } from '@/lib/github/snapshot';
+import {
+  buildBreadcrumbSchema,
+  buildSoftwareApplicationSchema,
+} from '@/lib/seo/jsonld';
 import { SITE } from '@/config/site';
 
 const liveBuildData = await fetchGitHubReleases({
@@ -17,12 +21,30 @@ const liveBuildData = await fetchGitHubReleases({
 // Guarantee `/download` never bakes an empty error page if GitHub API hiccups during build.
 const initialReleaseData =
   liveBuildData.status === 'error' ? loadFallbackSnapshot() : liveBuildData;
+
+const siteOrigin = Astro.site?.toString() ?? SITE.url;
+const latestVersion = initialReleaseData.releases[0]?.tagName;
+
+const downloadJsonLd = [
+  buildSoftwareApplicationSchema({
+    siteUrl: siteOrigin,
+    softwareVersion: latestVersion,
+  }),
+  buildBreadcrumbSchema(
+    [
+      { name: 'Home', path: '/' },
+      { name: 'Download', path: '/download' },
+    ],
+    siteOrigin,
+  ),
+];
 ---
 
 <BaseLayout
-  title={`Download ${SITE.name} — Desktop Builds`}
-  description="Download verified stable and pre-release offline desktop installers for Typing FreeX (GNU/Linux AppImage/DEB/Flatpak, Windows NSIS/MSI, macOS DMG)."
+  title={`Download ${SITE.name} — GNU/Linux, Windows & macOS Installers`}
+  description="Download verified offline desktop installers for Typing FreeX (GNU/Linux AppImage, DEB, Flatpak; Windows NSIS, MSI; macOS DMG) with SHA-256 checksums."
   canonicalPath="/download"
+  jsonLd={downloadJsonLd}
 >
   <SubpageHeader currentPath="/download" />
 

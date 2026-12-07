@@ -5,43 +5,19 @@
 
 import { ClientRouter } from 'astro:transitions';
 import '@/styles/global.css';
-import { SITE } from '@/config/site';
 import Footer from '@/components/layout/Footer.astro';
 import BackToTop from '@/components/layout/BackToTop.astro';
+import SeoHead, { type SeoHeadProps } from '@/components/layout/SeoHead.astro';
 
-interface Props {
-  title?: string;
-  description?: string;
-  canonicalPath?: string;
-}
+type Props = SeoHeadProps;
 
-const {
-  title = `${SITE.name} — Offline Desktop Typing Test Engine`,
-  description = SITE.description,
-  canonicalPath = '/',
-} = Astro.props;
-
-const canonicalUrl = new URL(canonicalPath, Astro.site ?? 'https://typing-freex.github.io').toString();
+const seoProps: Props = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en" data-theme="light">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#133b7c" />
-
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:image" content="/images/typing-freex-quote.webp" />
-    <meta name="twitter:card" content="summary_large_image" />
-
+    <SeoHead {...seoProps} />
     <ClientRouter fallback="swap" />
   </head>
   <body class="text-slate-700 antialiased">

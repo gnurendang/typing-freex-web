@@ -16,7 +16,7 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 - **Laptop Hero Carousel Lock**: Keep `src/components/home/HeroCarousel.astro` as a compact, responsive Laptop hardware frame straddling the middle of the hero wave, cycling through the 3 real WebP app screens.
 - **Zero GitHub Clutter Outside Footer**: NEVER add GitHub navigation links or repetitive `GitHub` / `gnurendang/typing-freex` text to Hero, Features, FAQ, Donate, Privacy, or `/download` UI text. GitHub links belong **exclusively in `src/components/layout/Footer.astro`**.
 - **Strict 2026 Anti-AI-Slop & Motion Ban**:
-  - NEVER perch pre-heading eyebrow kickers (`App Features`, `Help`, `Donate`, `Downloads`) above `<h1>`/`<h2>`.
+  - NEVER perch pre-heading eyebrow kickers (`App Features`, `Help`, `Donate`, `Downloads`, `Privacy`, `Error 404`) above `<h1>`/`<h2>`.
   - NEVER use `transition-all` / `transition: all`; name explicit CSS properties (`transition-colors`, `transition-[opacity,transform]`, etc.).
   - NEVER add decorative colored status dots or fake telemetry bars (`● Status: ...`).
   - NEVER add decorative pill badges above headings (`Official Release Feed Connected`, `SHA256 · GPG · SLSA`).
@@ -24,14 +24,16 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
   - NEVER nest bordered cards inside bordered cards; use hairline dividers and collapsible `<details>` disclosures.
   - Keep `public/images/trakteer-qr.webp` encoded as **lossless WebP**.
 
-## 3. SPA-Like Navigation (`<ClientRouter />`), 60s SWR Release Sync & UNIX Modularity
-- **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`. Never rely on top-level DOM queries alone.
+## 3. SEO, SPA Navigation (`<ClientRouter />`), 60s SWR & UNIX Modularity
+- **Canonical Domain & Astro 7 SEO (`docs/SEO.md`)**:
+  - Keep `site: 'https://typing-freex.unix.my.id'` in `astro.config.ts` and `SITE.url` in `src/config/site.ts`.
+  - Keep `@astrojs/sitemap` configured with `/404` excluded, `public/robots.txt` pointing to `https://typing-freex.unix.my.id/sitemap-index.xml`, `SeoHead.astro` emitting absolute `og:image` URLs, `/404` marked `noindex={true}`, and all JSON-LD serialized strictly via `serializeJsonLd()` (`src/lib/seo/jsonld.ts`).
+- **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`.
 - **Instant Zero-Flicker `/download` Auto-Update Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
   - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`, and **ALWAYS** auto-advance `selectedTag` to newly published releases via `userPickedVersion` tracking so users never stay stuck on an older build when a newer GitHub Release arrives from `/api/releases`.
   - Keep `CLIENT_FRESH_TTL_MS = 60_000` and edge `ISOLATE_TTL_MS = 60_000` (with 0-cost ETag `304`), `isResultNewer()` prioritizing newer release IDs/`publishedAt`, and `loadFallbackSnapshot()` wired in `src/pages/download.astro`.
 - **DaisyUI v5 Tree-Shaking**: Keep `@plugin "daisyui" { themes: light --default; include: button, checkbox, select, table; logs: false; }` in `src/styles/global.css`.
 - **Astro Prefetch & ES2022**: Keep `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }`, `build.inlineStylesheets: 'auto'`, and `vite.build.target: 'es2022'`.
-- **Auto-Install `predev`**: Keep `scripts/ensure-deps.mjs` wired to `"predev"` in `package.json`.
 - **Strict `pnpm` Peer Dependencies & SSOT `vite.config.ts`**: Keep `vite@^8.4.1` declared explicitly in `package.json`, with `vite.config.ts` imported as SSOT by `astro.config.ts`.
 - **Zero-JS by default**: Keep static UI in `.astro` and Svelte 5 Runes exclusively on `/download`.
 - **Full English syntax**: All code identifiers, comments, commit messages, and technical symbols must be clean, idiomatic English.
@@ -55,4 +57,4 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 4. `pnpm dev` — smoke-test dev server on port `4321` (`/` and `/download` return HTTP `200`).
 5. `pnpm license:check` — 100% SPDX AGPL-3.0-only compliance.
 6. `pnpm build` — clean static output in `dist/`.
-7. Update relevant `docs/*.md` files whenever architecture, telemetry, deployment, or design rules change.
+7. Update relevant `docs/*.md` files whenever architecture, SEO, telemetry, deployment, or design rules change.

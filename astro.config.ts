@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import svelte from '@astrojs/svelte';
 import { viteConfig } from './vite.config.ts';
 
 export default defineConfig({
-  site: 'https://typing-freex.github.io',
+  site: 'https://typing-freex.unix.my.id',
   output: 'static',
   trailingSlash: 'never',
   compressHTML: true,
@@ -18,6 +19,11 @@ export default defineConfig({
   build: {
     inlineStylesheets: 'auto',
   },
-  integrations: [svelte()],
+  integrations: [
+    svelte(),
+    sitemap({
+      filter: (page) => !page.endsWith('/404') && !page.endsWith('/404/'),
+    }),
+  ],
   vite: viteConfig,
 });

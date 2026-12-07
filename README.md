@@ -7,10 +7,11 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-0ea5e9.svg)](https://tailwindcss.com)
 [![DaisyUI 5](https://img.shields.io/badge/DaisyUI-5-1d7bf2.svg)](https://daisyui.com)
 
-Official landing page and verified desktop download portal for **[Typing FreeX](https://github.com/gnurendang/typing-freex)** — a fast, strictly offline **free software** desktop typing test engine licensed under GNU AGPL-3.0-only.
+Official landing page and verified desktop download portal for **[Typing FreeX](https://github.com/gnurendang/typing-freex)** (`https://typing-freex.unix.my.id`) — a fast, strictly offline **free software** desktop typing test engine licensed under GNU AGPL-3.0-only.
 
 ## Highlights
 
+- **Official Astro 7 Technical & Semantic SEO**: Canonical consolidation (`https://typing-freex.unix.my.id`), official `@astrojs/sitemap` (`sitemap-index.xml` excluding `/404`), `robots.txt`, `site.webmanifest`, absolute Open Graph/Twitter cards, and XSS-safe Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`) with zero runtime JS overhead.
 - **Instant Zero-Loading `/download` & Automatic Release Sync**: 0ms static HTML pre-rendering with verified snapshot fallback (`releases-snapshot.json`), Cloudflare Edge-cached `/api/releases` proxy (60s TTL, server-side `GITHUB_TOKEN`, 0-cost ETag `304`), persistent `localStorage` SWR with silent auto-switching to newly published GitHub Releases, and native GitHub Release Webhook → Cloudflare Pages Deploy Hook auto-rebuilds.
 - **Clean Equal-Footing Download UX (WCAG 2.1 AA)**: Auto-selected OS tabs (GNU/Linux, Windows, macOS) letting users freely choose any installer format without prescriptive "Recommended" prompts, un-truncated file sizes & full readable filenames on mobile, `>= 4.5:1` contrast, `44px` mobile touch targets, Quiet Chrome buttons, official OS & distro SVG logos, collapsible SHA-256/GPG verification commands, and responsive XSS-safe GFM release notes.
 - **SPA-Like Instant Navigation (`<ClientRouter />`)**: Built-in Astro 7 View Transitions (`<ClientRouter fallback="swap" />`) combined with hover prefetching and persisted `<Footer />` / `<BackToTop />` chrome for fast, low-bandwidth route switches with zero third-party SPA frameworks.
@@ -19,8 +20,7 @@ Official landing page and verified desktop download portal for **[Typing FreeX](
 - **Deep Tree-Shaking & Modern Performance**: Vite 8 (Rolldown) ESM tree-shaking (`es2022`), DaisyUI v5 selective component `include` (`button, checkbox, select, table`), Lightning CSS minification, `inlineStylesheets: 'auto'`, and 60 FPS scroll optimizations.
 - **Official Trakteer Support (`https://trakteer.id/gnurendang`)**: Crisp lossless WebP Trakteer QR card (`2.2 KiB`) + direct support CTA.
 - **Optional Anonymous Telemetry (Cloudflare Pages / Netlify Functions + Neon PostgreSQL)**: Cookieless, zero-PII daily aggregate counters for page views, Trakteer clicks, and downloads by OS/format (`functions/api/metrics.ts`, `netlify/functions/metrics.ts`).
-- **One-Command `pnpm dev`**: Built-in `predev` hook (`scripts/ensure-deps.mjs`) automatically runs `pnpm install` if `node_modules` is missing or out of date.
-- **Podman / Docker Local Dev & SPDX AGPL-3.0-only**: Isolated `compose.yaml` + `.containerignore` and automated license auditing via `google/addlicense@v1.2.0` + `scripts/license-markup.mjs`.
+- **One-Command `pnpm dev` & Podman / Docker Local Dev**: Built-in `predev` auto-install hook (`scripts/ensure-deps.mjs`), isolated `compose.yaml` + `.containerignore`, and SPDX `AGPL-3.0-only` license auditing.
 
 ## Quick Start (Native pnpm)
 
@@ -39,35 +39,26 @@ podman compose up
 docker compose up
 ```
 
-If `podman compose up` fails with `Cannot connect to the Docker daemon at unix:///run/user/1000/podman/podman.sock`:
-- **Non-systemd (Devuan `runit`, MX Linux `SysVinit`, OpenRC)**:
-  ```bash
-  mkdir -p "/run/user/$(id -u)/podman"
-  podman system service --time=0 "unix:///run/user/$(id -u)/podman/podman.sock" &
-  podman compose up
-  ```
-- **systemd**: `systemctl --user enable --now podman.socket && podman compose up`
-- **Socketless alternative**: `sudo apt install podman-compose && podman-compose up`
-
 See [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) for full container troubleshooting and fallback commands.
 
 ## Verification Commands
 
 ```bash
 pnpm check          # Astro & TypeScript strict diagnostics
-pnpm test           # Unit tests (GFM renderer, classifier, allowlist, 60s SWR cache, snapshot, metrics)
+pnpm test           # Unit tests (GFM renderer, classifier, allowlist, 60s SWR, snapshot, SEO JSON-LD, metrics)
 pnpm license:check  # Audit SPDX AGPL-3.0-only headers
-pnpm build          # Production static build -> dist/
+pnpm build          # Production static build -> dist/ (including sitemap-index.xml)
 ```
 
 ## Documentation
 
+- [`docs/SEO.md`](docs/SEO.md) — **Astro 7 SEO**, canonical consolidation (`typing-freex.unix.my.id` vs `pages.dev`), `@astrojs/sitemap`, JSON-LD & Search Console submission
 - [`docs/EVENT_DRIVEN_RELEASES.md`](docs/EVENT_DRIVEN_RELEASES.md) — **Event-driven GitHub Releases Webhook → Cloudflare Pages Deploy Hook** & 60s SWR `/download` caching guide
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`** setup (60 → 5,000 req/hr) & deploying to Cloudflare Pages, Netlify, Vercel
 - [`docs/TELEMETRY_NEON.md`](docs/TELEMETRY_NEON.md) — Setup **Cloudflare Pages / Netlify Functions + Neon PostgreSQL** anonymous counters & ready-to-copy SQL reports
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Locked Obsidian–Cobalt palette, WCAG 2.1 AA `/download` standards, mobile responsive rhythm, seam-free 1:1 wave geometry, Laptop carousel & 2026 Anti-AI-Slop rules
 - [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) — Podman/Docker container guide, `podman.sock` fixes & socketless alternatives
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, 4-layer release caching, `<ClientRouter />` SPA lifecycle, deep tree-shaking & `vite.config.ts` SSOT
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, SEO layer, 4-layer release caching, `<ClientRouter />` SPA lifecycle, deep tree-shaking & `vite.config.ts` SSOT
 - [`docs/DONATIONS.md`](docs/DONATIONS.md) — Updating the official Trakteer QR (lossless WebP) and donation link
 - [`docs/LICENSE_HEADERS.md`](docs/LICENSE_HEADERS.md) — Managing SPDX AGPL-3.0-only headers with `google/addlicense`
 - [`AGENTS.md`](AGENTS.md) — Universal AI agent engineering & quality rules

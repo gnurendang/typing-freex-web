@@ -1,0 +1,16 @@
+{
+  "name": "Typing FreeX",
+  "short_name": "Typing FreeX",
+  "description": "Strictly offline free software desktop typing test engine licensed under GNU AGPL-3.0-only.",
+  "start_url": "/",
+  "display": "browser",
+  "theme_color": "#133b7c",
+  "background_color": "#0b1220",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
