@@ -12,7 +12,7 @@ interface IsolateCacheEntry {
   readonly expiresAt: number;
 }
 
-const ISOLATE_TTL_MS = 5 * 60 * 1000;
+const ISOLATE_TTL_MS = 60 * 1000;
 const UPSTREAM_TIMEOUT_MS = 7000;
 
 let isolateCache: IsolateCacheEntry | null = null;
@@ -24,8 +24,8 @@ function buildJsonResponse(
 ): Response {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'public, max-age=120, stale-while-revalidate=86400',
-    'Netlify-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+    'Cache-Control': 'public, max-age=30, stale-while-revalidate=86400',
+    'Netlify-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=86400',
     'X-TFX-Cache': cacheStatus,
   };
   if (etag) {
@@ -49,7 +49,7 @@ export default async function handler(request: Request): Promise<Response> {
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'TypingFreeX-Website/2.8',
+    'User-Agent': 'TypingFreeX-Website/3.0',
   };
 
   if (process.env.GITHUB_TOKEN) {

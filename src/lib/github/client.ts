@@ -17,7 +17,7 @@ export const GITHUB_RELEASES_API = `https://api.github.com/repos/${GITHUB_OWNER}
 export const EDGE_RELEASES_ENDPOINT = '/api/releases';
 
 const CACHE_KEY = 'tfx_gh_releases_v2';
-export const CLIENT_FRESH_TTL_MS = 15 * 60 * 1000; // 15 minutes fresh window
+export const CLIENT_FRESH_TTL_MS = 60 * 1000; // 60 seconds fresh window (paired with 0-cost ETag 304 at edge)
 export const CLIENT_MAX_STALE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days offline/error backup
 
 interface CachedPayload {
@@ -121,8 +121,9 @@ export function shouldBackgroundRevalidate(
 }
 
 /**
- * Determines whether `candidate` is strictly newer than `current`,
- * ensuring a fresh event-driven SSG deploy always wins over older localStorage cache.
+ * Determines whether `candidate` is strictly newer than `current`:
+ * - A newer top release (`publishedAt` or new release ID) always wins immediately.
+ * - Otherwise compares `fetchedAt` timestamps so fresh SSG deploys always beat older localStorage cache.
  */
 export function isResultNewer(candidate: ReleaseFetchResult, current: ReleaseFetchResult): boolean {
   if (candidate.status === 'error') return false;
@@ -133,17 +134,23 @@ export function isResultNewer(candidate: ReleaseFetchResult, current: ReleaseFet
     return true;
   }
 
+  const candTop = candidate.releases[0];
+  const currTop = current.releases[0];
+  if (candTop && currTop && candTop.id !== currTop.id) {
+    const candLatest = Date.parse(candTop.publishedAt ?? '');
+    const currLatest = Date.parse(currTop.publishedAt ?? '');
+    if (Number.isFinite(candLatest) && Number.isFinite(currLatest) && candLatest !== currLatest) {
+      return candLatest > currLatest;
+    }
+    if (candidate.releases.length !== current.releases.length) {
+      return candidate.releases.length > current.releases.length;
+    }
+  }
+
   const candTs = Date.parse(candidate.fetchedAt);
   const currTs = Date.parse(current.fetchedAt);
   if (Number.isFinite(candTs) && Number.isFinite(currTs) && candTs !== currTs) {
     return candTs > currTs;
-  }
-
-  // Tie-breaker: compare latest release publishedAt timestamp.
-  const candLatest = Date.parse(candidate.releases[0]?.publishedAt ?? '');
-  const currLatest = Date.parse(current.releases[0]?.publishedAt ?? '');
-  if (Number.isFinite(candLatest) && Number.isFinite(currLatest)) {
-    return candLatest > currLatest;
   }
 
   return false;

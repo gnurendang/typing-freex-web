@@ -27,6 +27,7 @@
 
   let data = $state<ReleaseFetchResult>(initialData);
   let selectedTag = $state<string>(initialData.releases[0]?.tagName ?? '');
+  let userPickedVersion = $state<boolean>(false);
   let activeOs = $state<VisitorOs>('linux');
   let showPrereleases = $state<boolean>(true);
   let isRefreshing = $state<boolean>(false);
@@ -85,6 +86,20 @@
     }
   }
 
+  function applyFreshReleases(next: ReleaseFetchResult, forceSelectLatest: boolean): void {
+    const prevTopTag = data.releases[0]?.tagName ?? '';
+    const nextTopTag = next.releases[0]?.tagName ?? '';
+    data = next;
+
+    // Auto-advance to the newest published release unless the user explicitly selected an older version.
+    if (
+      nextTopTag &&
+      (forceSelectLatest || !selectedTag || (!userPickedVersion && nextTopTag !== prevTopTag))
+    ) {
+      selectedTag = nextTopTag;
+    }
+  }
+
   /**
    * Revalidates releases via Edge-cached `/api/releases` (with local dev fallback).
    * - `silent = true`: runs invisibly in background without flipping `isRefreshing` or showing errors.
@@ -101,10 +116,8 @@
       const fresh = await fetchReleasesSmart({ forceRefresh: options.force });
       if (fresh.status === 'ok' || fresh.status === 'empty') {
         if (options.force || isResultNewer(fresh, data) || data.releases.length === 0) {
-          data = fresh;
-          if (!selectedTag && fresh.releases[0]) {
-            selectedTag = fresh.releases[0].tagName;
-          }
+          if (options.force) userPickedVersion = false;
+          applyFreshReleases(fresh, options.force);
         }
         refreshNotice = '';
       } else if (!options.silent) {
@@ -121,30 +134,52 @@
     }
   }
 
+  function handleVersionSelect(event: Event): void {
+    const target = event.currentTarget as HTMLSelectElement;
+    selectedTag = target.value;
+    userPickedVersion = true;
+  }
+
+  function selectOlderVersion(tagName: string): void {
+    selectedTag = tagName;
+    userPickedVersion = true;
+  }
+
   onMount(() => {
     activeOs = getBrowserVisitorOs();
 
     // 1. Reconcile SSG initialData with persistent localStorage cache in 0ms (zero network).
     const cached = readCachedReleases();
     if (cached && isResultNewer(cached.result, data)) {
-      data = { ...cached.result, source: 'cache' };
-      if (!selectedTag && cached.result.releases[0]) {
-        selectedTag = cached.result.releases[0].tagName;
-      }
+      applyFreshReleases({ ...cached.result, source: 'cache' }, false);
     } else if (data.status === 'ok' && data.source === 'build') {
       // Fresh event-driven SSG deploy wins immediately and warms localStorage.
       writeCachedReleases(data);
     }
 
-    // 2. Only revalidate silently in the background if active data is stale (> 15 min) or came from snapshot/error.
-    const needsBackgroundSync =
-      data.status === 'error' ||
-      data.source === 'snapshot' ||
-      shouldBackgroundRevalidate(data.fetchedAt);
+    // 2. Silently revalidate in background if active data is older than 60s or came from snapshot/error.
+    const revalidateIfStale = (): void => {
+      const needsSync =
+        data.status === 'error' ||
+        data.source === 'snapshot' ||
+        shouldBackgroundRevalidate(data.fetchedAt);
+      if (needsSync) {
+        void syncReleases({ force: false, silent: true });
+      }
+    };
 
-    if (needsBackgroundSync) {
-      void syncReleases({ force: false, silent: true });
-    }
+    revalidateIfStale();
+
+    const onVisibilityChange = (): void => {
+      if (document.visibilityState === 'visible') {
+        revalidateIfStale();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   });
 </script>
 
@@ -191,7 +226,8 @@
         <label class="flex items-center gap-2 text-xs text-slate-600">
           <span>Version</span>
           <select
-            bind:value={selectedTag}
+            value={selectedTag}
+            onchange={handleVersionSelect}
             class="select select-sm select-bordered min-h-[36px] border-slate-300 bg-white font-mono text-xs text-slate-800 focus-visible:outline-2 focus-visible:outline-[#1d7bf2]"
             aria-label="Select Typing FreeX version"
           >
@@ -303,7 +339,7 @@
                   <td class="pr-0 text-right">
                     <button
                       type="button"
-                      onclick={() => (selectedTag = rel.tagName)}
+                      onclick={() => selectOlderVersion(rel.tagName)}
                       class="btn btn-xs btn-ghost text-[#1d7bf2]"
                     >
                       View

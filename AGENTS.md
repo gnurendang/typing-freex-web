@@ -12,22 +12,23 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 - **Theme Lock (Obsidian–Cobalt–Azure–Sky)**: Use `#0b1220`, `#133b7c`, `#1d7bf2`, `#0ea5e9` (`src/styles/global.css`), plus `#be1e2d` exclusively for the Trakteer donation CTA. **NEVER** reintroduce purple/violet (`#7b1fa2`, `#5b3be8`, `indigo-*`, `purple-*`).
 - **Wave Geometry & Android Seam-Cap Lock**: Keep the C1-smooth asymmetric Bézier curves AND the 2px white seam-cap strips (`-mb-[2px]` / `-mt-[2px]` + `h-[2px] bg-white`) in `src/components/layout/WaveDivider.astro` intact so Android fractional-DPR screens never bleed a 1px blue hairline.
 - **Frameless Mobile Hamburger & Zero-Shift Floating Overlay**: Keep `#tfx-nav-toggle` frameless (no border/card box, 44×44px invisible tap target) and keep `#tfx-mobile-menu` out-of-flow (`absolute inset-x-4 top-full z-50`) with a flat `#tfx-nav-backdrop` scrim (no `backdrop-blur`). **NEVER** put `#tfx-mobile-menu` in normal document flow and **NEVER** add `contain: layout` to `.brand-gradient-bg` (it traps `position: fixed` scrims inside `SubpageHeader`).
-- **Professional & WCAG 2.1 AA `/download` Presentation**: NEVER display "Recommended" banners/labels (let users freely choose any installer format on equal footing), NEVER display raw GitHub download counters (`1 downloads`, `11 downloads`) or duplicate release tags (`Typing FreeX v0.1.1 v0.1.1`), NEVER place `asset.sizeFormatted` inside a `truncate` container with `asset.name`, NEVER use `text-slate-400` for readable text on white surfaces (use `text-slate-500` / `text-slate-600` for WCAG AA `>= 4.5:1`), and keep mobile buttons/tabs `>= 44px` tall with unique `aria-label` attributes.
+- **Professional & WCAG 2.1 AA `/download` Presentation**: NEVER display "Recommended" banners/labels (let users freely choose any installer format on equal footing), NEVER display raw GitHub download counters (`1 downloads`, `11 downloads`) or duplicate release tags (`Typing FreeX v0.1.2 v0.1.2`), NEVER place `asset.sizeFormatted` inside a `truncate` container with `asset.name`, NEVER use `text-slate-400` for readable text on white surfaces (use `text-slate-500` / `text-slate-600` for WCAG AA `>= 4.5:1`), and keep mobile buttons/tabs `>= 44px` tall with unique `aria-label` attributes.
 - **Laptop Hero Carousel Lock**: Keep `src/components/home/HeroCarousel.astro` as a compact, responsive Laptop hardware frame straddling the middle of the hero wave, cycling through the 3 real WebP app screens.
 - **Zero GitHub Clutter Outside Footer**: NEVER add GitHub navigation links or repetitive `GitHub` / `gnurendang/typing-freex` text to Hero, Features, FAQ, Donate, Privacy, or `/download` UI text. GitHub links belong **exclusively in `src/components/layout/Footer.astro`**.
-- **Strict 2026 Anti-AI-Slop Ban**:
+- **Strict 2026 Anti-AI-Slop & Motion Ban**:
+  - NEVER perch pre-heading eyebrow kickers (`App Features`, `Help`, `Donate`, `Downloads`) above `<h1>`/`<h2>`.
+  - NEVER use `transition-all` / `transition: all`; name explicit CSS properties (`transition-colors`, `transition-[opacity,transform]`, etc.).
   - NEVER add decorative colored status dots or fake telemetry bars (`● Status: ...`).
   - NEVER add decorative pill badges above headings (`Official Release Feed Connected`, `SHA256 · GPG · SLSA`).
   - Follow **DaisyUI Blueprint Quiet Chrome**: keep secondary actions and equal-footing installer rows neutral (`btn-ghost` or `border-slate-300 bg-white`).
   - NEVER nest bordered cards inside bordered cards; use hairline dividers and collapsible `<details>` disclosures.
   - Keep `public/images/trakteer-qr.webp` encoded as **lossless WebP**.
 
-## 3. SPA-Like Navigation (`<ClientRouter />`), 4-Layer Release Caching & UNIX Modularity
+## 3. SPA-Like Navigation (`<ClientRouter />`), 60s SWR Release Sync & UNIX Modularity
 - **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`. Never rely on top-level DOM queries alone.
-- **Instant Zero-Flicker `/download` Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
-  - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`. Background revalidation must remain strictly silent (`silent: true`), skipped when data is < 15 minutes old, and routed through same-origin `/api/releases` first (`fetchReleasesSmart()`).
-  - **NEVER** let stale `localStorage` overwrite a fresher SSG deploy (`isResultNewer()` must stay enforced).
-  - Keep `loadFallbackSnapshot()` (`src/lib/github/snapshot.ts`) wired in `src/pages/download.astro` so `/download` never bakes an empty error page.
+- **Instant Zero-Flicker `/download` Auto-Update Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
+  - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`, and **ALWAYS** auto-advance `selectedTag` to newly published releases via `userPickedVersion` tracking so users never stay stuck on an older build when a newer GitHub Release arrives from `/api/releases`.
+  - Keep `CLIENT_FRESH_TTL_MS = 60_000` and edge `ISOLATE_TTL_MS = 60_000` (with 0-cost ETag `304`), `isResultNewer()` prioritizing newer release IDs/`publishedAt`, and `loadFallbackSnapshot()` wired in `src/pages/download.astro`.
 - **DaisyUI v5 Tree-Shaking**: Keep `@plugin "daisyui" { themes: light --default; include: button, checkbox, select, table; logs: false; }` in `src/styles/global.css`.
 - **Astro Prefetch & ES2022**: Keep `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }`, `build.inlineStylesheets: 'auto'`, and `vite.build.target: 'es2022'`.
 - **Auto-Install `predev`**: Keep `scripts/ensure-deps.mjs` wired to `"predev"` in `package.json`.

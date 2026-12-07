@@ -102,7 +102,7 @@ const SLIDES: readonly SlideItem[] = [
           aria-selected={idx === 0 ? 'true' : 'false'}
           aria-label={`Show ${slide.label}`}
           class:list={[
-            'h-2 rounded-full transition-all duration-300',
+            'h-2 rounded-full transition-[width,background-color] duration-300',
             idx === 0
               ? 'w-7 bg-[#1d7bf2]'
               : 'w-2 bg-slate-300 hover:bg-[#1d7bf2]/70',

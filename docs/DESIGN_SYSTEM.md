@@ -55,7 +55,7 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 ## 5. Professional Download Portal & WCAG 2.1 AA Standards (`/download`)
 
 - **Neutral, Equal-Footing User Choice (No "Recommended" Banners or Labels)**: Do **not** render "Recommended" cards, strips, or labels dictating a single format to users. Pre-select the visitor's OS tab automatically (`GNU/Linux`, `Windows`, `macOS`) and present all installer formats equally in Quiet Chrome (`border-slate-300 bg-white text-slate-800 hover:border-[#1d7bf2] hover:bg-[#1d7bf2] hover:text-white`).
-- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean metadata instead (`Released Dec 5, 2026 · Stable · GNU AGPL-3.0`).
+- **Never Expose Raw GitHub Download Counters**: Do **not** render raw per-file or aggregate GitHub API hit counts (`1 downloads`, `2 downloads`, `11 downloads`) or raw total file counts (`10 files`) in public `/download` UI. Show clean metadata instead (`Released Dec 7, 2026 · Stable · GNU AGPL-3.0`).
 - **Deduplicate Version Tags**: Only render `tagName` beside the release title if `!title.includes(tagName)`.
 - **Un-Truncated File Sizes & Full Filenames**: Always place `{asset.sizeFormatted}` (`87.5 MiB`, `11.7 MiB`, `10.9 MiB`) with `shrink-0` in the format/architecture header row—NEVER inside a `truncate` container alongside `{asset.name}`. Render `{asset.name}` on its own `break-all` line so mobile users can read the complete filename and size without ellipsis clipping.
 - **WCAG 2.1 AA Contrast & Mobile Touch Targets**:
@@ -71,11 +71,13 @@ All three SVG wave transitions use mathematically C1-smooth cubic Bézier curves
 
 ---
 
-## 7. Mandatory 2026 Anti-AI-Slop Rules
+## 7. Mandatory 2026 Anti-AI-Slop & Motion Hygiene Rules
 
 Every page and component MUST obey these concrete craft rules:
-1. **NO Decorative Status Dots or Fake Telemetry Bars**: Never render `● Status: ...` bars or glowing green dots on non-monitoring pages (including `/download`).
-2. **NO Pill-Badge Soup**: Never stack decorative pill badges above headings (`Official Release Feed Connected`, `SHA256 · GPG · SLSA`, etc.). Use clean typography and whitespace hierarchy instead.
-3. **Quiet Chrome (DaisyUI Blueprint Rule 12)**: Keep secondary actions (`Refresh`, `Check Again`, `Copy`, installer rows) neutral (`btn-ghost` or `border-slate-300 bg-white`).
-4. **NO Card-in-Card Nesting**: Avoid wrapping lists, empty states, or verification commands inside nested bordered boxes. Prefer horizontal hairline dividers (`border-slate-200`, `divide-y`), clean multi-column typographic grids, and collapsible `<details>` disclosures.
-5. **Lossless WebP for QR Codes**: Always encode QR codes (such as `public/images/trakteer-qr.webp`) with `lossless=True` so QR modules stay razor-sharp for every mobile camera.
+1. **NO Pre-Heading Eyebrow Kickers**: Start sections directly with `<h1>` or `<h2>`—never perch colored micro-labels (`App Features`, `Help`, `Donate`, `Downloads`) above section titles.
+2. **NO Decorative Status Dots or Fake Telemetry Bars**: Never render `● Status: ...` bars or glowing green dots on non-monitoring pages (including `/download`).
+3. **NO Pill-Badge Soup**: Never stack decorative pill badges above headings (`Official Release Feed Connected`, `SHA256 · GPG · SLSA`, etc.). Use clean typography and whitespace hierarchy instead.
+4. **Explicit CSS Transitions Only (No `transition-all`)**: Always specify exact transition properties (`transition-colors`, `transition-transform`, `transition-[opacity,transform]`, `transition-[width,background-color]`)—never `transition-all`.
+5. **Quiet Chrome (DaisyUI Blueprint Rule 12)**: Keep secondary actions (`Refresh`, `Check Again`, `Copy`, installer rows) neutral (`btn-ghost` or `border-slate-300 bg-white`).
+6. **NO Card-in-Card Nesting**: Avoid wrapping lists, empty states, or verification commands inside nested bordered boxes. Prefer horizontal hairline dividers (`border-slate-200`, `divide-y`), clean multi-column typographic grids, and collapsible `<details>` disclosures.
+7. **Lossless WebP for QR Codes**: Always encode QR codes (such as `public/images/trakteer-qr.webp`) with `lossless=True` so QR modules stay razor-sharp for every mobile camera.

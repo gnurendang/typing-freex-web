@@ -11,10 +11,10 @@ Official landing page and verified desktop download portal for **[Typing FreeX](
 
 ## Highlights
 
-- **Instant Zero-Loading `/download` & Event-Driven Releases**: 0ms static HTML pre-rendering with verified snapshot fallback (`releases-snapshot.json`), Cloudflare Edge-cached `/api/releases` proxy (server-side `GITHUB_TOKEN` + ETag `304`), persistent `localStorage` SWR with silent background sync, and native GitHub Release Webhook → Cloudflare Pages Deploy Hook auto-rebuilds.
+- **Instant Zero-Loading `/download` & Automatic Release Sync**: 0ms static HTML pre-rendering with verified snapshot fallback (`releases-snapshot.json`), Cloudflare Edge-cached `/api/releases` proxy (60s TTL, server-side `GITHUB_TOKEN`, 0-cost ETag `304`), persistent `localStorage` SWR with silent auto-switching to newly published GitHub Releases, and native GitHub Release Webhook → Cloudflare Pages Deploy Hook auto-rebuilds.
 - **Clean Equal-Footing Download UX (WCAG 2.1 AA)**: Auto-selected OS tabs (GNU/Linux, Windows, macOS) letting users freely choose any installer format without prescriptive "Recommended" prompts, un-truncated file sizes & full readable filenames on mobile, `>= 4.5:1` contrast, `44px` mobile touch targets, Quiet Chrome buttons, official OS & distro SVG logos, collapsible SHA-256/GPG verification commands, and responsive XSS-safe GFM release notes.
 - **SPA-Like Instant Navigation (`<ClientRouter />`)**: Built-in Astro 7 View Transitions (`<ClientRouter fallback="swap" />`) combined with hover prefetching and persisted `<Footer />` / `<BackToTop />` chrome for fast, low-bandwidth route switches with zero third-party SPA frameworks.
-- **Mobile-First Responsive UX & Frameless Menu Overlay**: ArcaneChat-inspired centered mobile hero with side-by-side dual CTA pills, frameless 3-line hamburger trigger (`44×44px` tap target), fractional-DPR seam-free SVG wave dividers, and zero-layout-shift (`CLS = 0`) floating menu overlay.
+- **Mobile-First Responsive UX & Frameless Menu Overlay**: ArcaneChat-inspired centered mobile hero with side-by-side dual CTA pills, frameless 3-line hamburger trigger (`44×44px` tap target), fractional-DPR seam-free SVG wave dividers, zero-layout-shift (`CLS = 0`) floating menu overlay, and zero AI-slop eyebrow kickers or `transition-all` overhead.
 - **Laptop App Showcase**: Compact, responsive Laptop hardware mockup straddling the hero wave curve, sliding smoothly across 3 real Typing FreeX WebP screens (Quote, Time 30s, Tech TypeScript) with zero framework JS on `/`.
 - **Deep Tree-Shaking & Modern Performance**: Vite 8 (Rolldown) ESM tree-shaking (`es2022`), DaisyUI v5 selective component `include` (`button, checkbox, select, table`), Lightning CSS minification, `inlineStylesheets: 'auto'`, and 60 FPS scroll optimizations.
 - **Official Trakteer Support (`https://trakteer.id/gnurendang`)**: Crisp lossless WebP Trakteer QR card (`2.2 KiB`) + direct support CTA.
@@ -55,14 +55,14 @@ See [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) for full container troubles
 
 ```bash
 pnpm check          # Astro & TypeScript strict diagnostics
-pnpm test           # Unit tests (GFM renderer, classifier, allowlist, SWR cache, snapshot, metrics)
+pnpm test           # Unit tests (GFM renderer, classifier, allowlist, 60s SWR cache, snapshot, metrics)
 pnpm license:check  # Audit SPDX AGPL-3.0-only headers
 pnpm build          # Production static build -> dist/
 ```
 
 ## Documentation
 
-- [`docs/EVENT_DRIVEN_RELEASES.md`](docs/EVENT_DRIVEN_RELEASES.md) — **Event-driven GitHub Releases Webhook → Cloudflare Pages Deploy Hook** & 4-layer `/download` caching guide
+- [`docs/EVENT_DRIVEN_RELEASES.md`](docs/EVENT_DRIVEN_RELEASES.md) — **Event-driven GitHub Releases Webhook → Cloudflare Pages Deploy Hook** & 60s SWR `/download` caching guide
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`** setup (60 → 5,000 req/hr) & deploying to Cloudflare Pages, Netlify, Vercel
 - [`docs/TELEMETRY_NEON.md`](docs/TELEMETRY_NEON.md) — Setup **Cloudflare Pages / Netlify Functions + Neon PostgreSQL** anonymous counters & ready-to-copy SQL reports
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Locked Obsidian–Cobalt palette, WCAG 2.1 AA `/download` standards, mobile responsive rhythm, seam-free 1:1 wave geometry, Laptop carousel & 2026 Anti-AI-Slop rules

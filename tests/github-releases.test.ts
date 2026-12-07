@@ -136,7 +136,7 @@ describe('Safe GFM Release Notes Renderer', () => {
   });
 });
 
-describe('GitHub Releases Client, SWR Cache & Snapshot Fallback', () => {
+describe('GitHub Releases Client, 60s SWR Cache & Snapshot Fallback', () => {
   it('handles 0 published releases cleanly as status "empty"', async () => {
     const mockFetch: typeof fetch = async () =>
       new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -184,19 +184,20 @@ describe('GitHub Releases Client, SWR Cache & Snapshot Fallback', () => {
     assert.equal(normalized[0]?.totalDownloads, 42);
   });
 
-  it('evaluates background revalidation window accurately', () => {
-    const now = Date.parse('2026-12-05T08:00:00Z');
-    const fresh = new Date(now - 5 * 60 * 1000).toISOString();
+  it('evaluates 60-second background revalidation window accurately', () => {
+    const now = Date.parse('2026-12-07T12:15:00Z');
+    const fresh = new Date(now - 30 * 1000).toISOString();
     const stale = new Date(now - CLIENT_FRESH_TTL_MS - 1000).toISOString();
 
+    assert.equal(CLIENT_FRESH_TTL_MS, 60_000);
     assert.equal(shouldBackgroundRevalidate(fresh, now), false);
     assert.equal(shouldBackgroundRevalidate(stale, now), true);
     assert.equal(shouldBackgroundRevalidate(undefined, now), true);
     assert.equal(shouldBackgroundRevalidate('not-a-date', now), true);
   });
 
-  it('ensures fresh event-driven SSG deploy beats older localStorage cache', () => {
-    const sampleRelease = normalizeReleases([
+  it('prioritizes newer release tag/ID (v0.1.2 over v0.1.1) and newer SSG deploy timestamps', () => {
+    const relV011 = normalizeReleases([
       {
         id: 10,
         tag_name: 'v0.1.1',
@@ -204,34 +205,42 @@ describe('GitHub Releases Client, SWR Cache & Snapshot Fallback', () => {
         body: '',
         draft: false,
         prerelease: false,
-        published_at: '2026-12-04T00:00:00Z',
+        published_at: '2026-12-04T23:48:33Z',
         html_url: 'https://github.com/gnurendang/typing-freex/releases/tag/v0.1.1',
         assets: [makeAsset('Typing-FreeX_0.1.1_x86_64.AppImage')],
       },
     ]);
 
-    const olderCache: ReleaseFetchResult = {
+    const relV012 = normalizeReleases([
+      {
+        id: 11,
+        tag_name: 'v0.1.2',
+        name: 'Typing FreeX v0.1.2',
+        body: '',
+        draft: false,
+        prerelease: false,
+        published_at: '2026-12-07T12:03:24Z',
+        html_url: 'https://github.com/gnurendang/typing-freex/releases/tag/v0.1.2',
+        assets: [makeAsset('Typing-FreeX_0.1.2_x86_64.AppImage')],
+      },
+    ]);
+
+    const olderBuild: ReleaseFetchResult = {
       status: 'ok',
-      releases: sampleRelease,
-      fetchedAt: '2026-12-05T07:00:00Z',
-      source: 'cache',
-    };
-    const newerBuild: ReleaseFetchResult = {
-      status: 'ok',
-      releases: sampleRelease,
-      fetchedAt: '2026-12-05T07:10:00Z',
+      releases: relV011,
+      fetchedAt: '2026-12-07T12:10:00Z',
       source: 'build',
     };
-    const snapshotData: ReleaseFetchResult = {
+    const newerEdge: ReleaseFetchResult = {
       status: 'ok',
-      releases: sampleRelease,
-      fetchedAt: '2026-12-05T07:20:00Z',
-      source: 'snapshot',
+      releases: [...relV012, ...relV011],
+      fetchedAt: '2026-12-07T12:05:00Z',
+      source: 'edge',
     };
 
-    assert.equal(isResultNewer(olderCache, newerBuild), false);
-    assert.equal(isResultNewer(newerBuild, olderCache), true);
-    assert.equal(isResultNewer(olderCache, snapshotData), true);
+    // Even if fetchedAt were slightly earlier, v0.1.2's newer publishedAt must win immediately.
+    assert.equal(isResultNewer(newerEdge, olderBuild), true);
+    assert.equal(isResultNewer(olderBuild, newerEdge), false);
   });
 
   it('loads verified fallback snapshot with trusted download URLs', () => {

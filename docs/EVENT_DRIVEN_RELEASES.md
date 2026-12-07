@@ -1,6 +1,6 @@
 # Event-Driven GitHub Releases & Multi-Tier Caching (`docs/EVENT_DRIVEN_RELEASES.md`)
 
-Typing FreeX's `/download` page delivers **0ms instant first paint** with zero blocking `"Checking..."` spinners while staying automatically synchronized with **`gnurendang/typing-freex`** releases via a **4-layer event-driven architecture** (100% free on Cloudflare Pages + GitHub).
+Typing FreeX's `/download` page delivers **0ms instant first paint** with zero blocking `"Checking..."` spinners while automatically switching to newly published **`gnurendang/typing-freex`** releases within **≤ 60 seconds** (or immediately via event-driven Cloudflare Pages Deploy Hook).
 
 ---
 
@@ -11,9 +11,9 @@ Typing FreeX's `/download` page delivers **0ms instant first paint** with zero b
 2. **Layer 2 — True Event-Driven Auto-Rebuild (GitHub Webhook → Cloudflare Pages Deploy Hook)**  
    Whenever you publish, edit, or delete a release in `gnurendang/typing-freex`, GitHub fires a single webhook `POST` directly to Cloudflare Pages' Deploy Hook, automatically rebuilding `typing-freex.pages.dev` (~35s) with the new static HTML baked in. Zero cron polling, zero wasted builds.
 3. **Layer 3 — Cloudflare Edge-Cached `/api/releases` (`functions/api/releases.ts`)**  
-   Serves normalized release JSON from Cloudflare's edge PoP using dual caching (`caches.default` + 5-minute in-isolate memory cache), server-side `GITHUB_TOKEN` (5,000 req/hr), conditional `If-None-Match` (ETag `304` = 0 rate-limit cost), and `Cache-Control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400`.
-4. **Layer 4 — Persistent `localStorage` SWR + Silent Revalidation (`client.ts`, `ReleaseExplorer.svelte`)**  
-   Client cache persists across tabs (`15 min` fresh window, `7-day` offline fallback). Fresh SSG deploys always win over stale `localStorage` via `isResultNewer()`. Silent background revalidation runs **only** if active data is older than 15 minutes, never flashing `"Refreshing..."` or wiping valid rendered releases on network errors.
+   Serves normalized release JSON from Cloudflare's edge PoP using dual caching (`caches.default` + **60-second** in-isolate memory cache), server-side `GITHUB_TOKEN` (5,000 req/hr), conditional `If-None-Match` (ETag `304` = **0 rate-limit cost**), and `Cache-Control: public, max-age=30, s-maxage=60, stale-while-revalidate=86400`.
+4. **Layer 4 — Persistent `localStorage` SWR + Automatic Latest-Version Switching (`client.ts`, `ReleaseExplorer.svelte`)**  
+   Client cache persists across tabs (**60-second** fresh window, **7-day** offline/error fallback). `isResultNewer()` prioritizes any newer release ID/`publishedAt` immediately, and `ReleaseExplorer.svelte` tracks `userPickedVersion` so background sync and tab-return (`visibilitychange`) automatically advance `selectedTag` to the newest published release unless the user explicitly selected an older version.
 
 ---
 
@@ -43,7 +43,7 @@ No GitHub Actions YAML or third-party service is required:
    - **Active**: Checked.
 4. Click **Add webhook**.
 
-Done! The next time you publish or edit a release on `gnurendang/typing-freex`, Cloudflare Pages will automatically rebuild and publish the updated `/download` page in ~35 seconds.
+Done! Even without the webhook, `/download` automatically picks up new GitHub Releases within 60 seconds via `/api/releases`; with the webhook connected, the static HTML itself also updates automatically in ~35 seconds.
 
 ---
 
@@ -58,7 +58,5 @@ curl -sI https://typing-freex.pages.dev/api/releases
 Expected headers:
 - `HTTP/2 200`
 - `content-type: application/json; charset=utf-8`
-- `cache-control: public, max-age=120, s-maxage=300, stale-while-revalidate=86400`
-- `x-tfx-cache: HIT` (or `MISS` on the very first cold request, then `HIT` on subsequent requests)
-
-Make sure `GITHUB_TOKEN` is configured in Cloudflare Pages **Settings → Environment variables (Production)** so both `pnpm build` and runtime `functions/api/releases.ts` use the 5,000 req/hr quota.
+- `cache-control: public, max-age=30, s-maxage=60, stale-while-revalidate=86400`
+- `x-tfx-cache: HIT` (or `MISS` on cold request, then `HIT` for 60s)

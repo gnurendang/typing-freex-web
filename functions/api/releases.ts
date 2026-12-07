@@ -21,9 +21,9 @@ interface IsolateCacheEntry {
   readonly expiresAt: number;
 }
 
-const ISOLATE_TTL_MS = 5 * 60 * 1000; // 5 minutes fresh at edge isolate
+const ISOLATE_TTL_MS = 60 * 1000; // 60 seconds fresh at edge isolate (0 quota cost on GitHub 304)
 const UPSTREAM_TIMEOUT_MS = 7000;
-const CACHE_CONTROL_HEADER = 'public, max-age=120, s-maxage=300, stale-while-revalidate=86400';
+const CACHE_CONTROL_HEADER = 'public, max-age=30, s-maxage=60, stale-while-revalidate=86400';
 
 // In-isolate memory cache guarantees fast hits even on *.pages.dev subdomains where caches.default may be bypassed.
 let isolateCache: IsolateCacheEntry | null = null;
@@ -86,7 +86,7 @@ export async function onRequestGet(context: CloudflarePagesContext): Promise<Res
   const headers: Record<string, string> = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'TypingFreeX-Website/2.8',
+    'User-Agent': 'TypingFreeX-Website/3.0',
   };
 
   if (env.GITHUB_TOKEN) {
