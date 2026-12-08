@@ -38,21 +38,21 @@
   }
 </script>
 
-<details class="group border-t border-slate-200 pt-5">
-  <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-1 text-sm font-semibold text-slate-900">
+<details class="group min-w-0 border-t border-slate-200 pt-5">
+  <summary class="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-4 py-1 text-sm font-semibold text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2]">
     <span>Verify checksums &amp; signatures ({tagName})</span>
-    <span class="text-xs font-normal text-slate-500 group-open:hidden">Show commands</span>
-    <span class="hidden text-xs font-normal text-slate-500 group-open:inline">Hide</span>
+    <span class="shrink-0 text-xs font-normal text-slate-600 group-open:hidden">Show commands</span>
+    <span class="hidden shrink-0 text-xs font-normal text-slate-600 group-open:inline">Hide</span>
   </summary>
 
-  <div class="mt-4 space-y-4">
+  <div class="mt-4 min-w-0 space-y-4">
     {#if verificationAssets.length > 0}
       <div class="flex flex-wrap gap-2">
         {#each verificationAssets as item (item.id)}
           <a
             href={item.downloadUrl}
             rel="noopener noreferrer"
-            class="btn btn-xs border-slate-300 bg-white font-mono text-slate-700 hover:bg-slate-50"
+            class="btn btn-xs h-auto min-h-[34px] max-w-full border-slate-300 bg-white px-2.5 py-1.5 text-left font-mono leading-snug whitespace-normal break-all text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d7bf2]"
           >
             {item.name} ({item.sizeFormatted})
           </a>
@@ -60,33 +60,33 @@
       </div>
     {/if}
 
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div>
+    <div class="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-slate-600">SHA-256 Checksum</span>
+          <span class="text-xs font-medium text-slate-700">SHA-256 Checksum</span>
           <button
             type="button"
             onclick={() => copyCommand(sha256Cmd)}
-            class="btn btn-ghost btn-xs text-slate-600 hover:text-slate-900"
+            class="btn btn-ghost btn-xs shrink-0 text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1d7bf2]"
           >
             {copiedCommand === sha256Cmd ? 'Copied' : 'Copy'}
           </button>
         </div>
-        <pre class="mt-1.5 overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-100"><code>{sha256Cmd}</code></pre>
+        <pre class="mt-1.5 w-full max-w-full overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-100"><code>{sha256Cmd}</code></pre>
       </div>
 
-      <div>
+      <div class="min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-medium text-slate-600">OpenPGP Signature</span>
+          <span class="text-xs font-medium text-slate-700">OpenPGP Signature</span>
           <button
             type="button"
             onclick={() => copyCommand(gpgCmd)}
-            class="btn btn-ghost btn-xs text-slate-600 hover:text-slate-900"
+            class="btn btn-ghost btn-xs shrink-0 text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-[#1d7bf2]"
           >
             {copiedCommand === gpgCmd ? 'Copied' : 'Copy'}
           </button>
         </div>
-        <pre class="mt-1.5 overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-100"><code>{gpgCmd}</code></pre>
+        <pre class="mt-1.5 w-full max-w-full overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-2.5 font-mono text-xs text-slate-100"><code>{gpgCmd}</code></pre>
       </div>
     </div>
   </div>

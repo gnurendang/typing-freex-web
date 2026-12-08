@@ -2,18 +2,18 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [3.0.2] - 2026-12-08
+
+### Fixed
+- **Mobile Overflow & Clipping in Checksum Verification Drawer (`VerifyDrawer.svelte`)**: Added `min-w-0` to the CSS Grid container and grid children (`grid-cols-1 sm:grid-cols-2`), `w-full max-w-full overflow-x-auto` to `<pre>` command blocks, and wrapping (`whitespace-normal break-all max-w-full`) to verification file links so long filenames, dark command boxes, and `Copy` buttons never overflow or clip on mobile screens.
+
 ## [3.0.1] - 2026-12-08
 
 ### Added
-- **Official Astro 7 Technical & Semantic SEO (`astro.config.ts`, `SeoHead.astro`, `src/lib/seo/jsonld.ts`, `public/robots.txt`, `public/site.webmanifest`)**:
-  - Updated canonical `site` origin to **`https://typing-freex.unix.my.id`** (consolidating search authority from `typing-freex.pages.dev`).
-  - Installed official `@astrojs/sitemap@^3.7.7` generating `sitemap-index.xml` and `sitemap-0.xml` (excluding `/404`), linked in both `<head>` and `public/robots.txt` (`Disallow: /api/`).
-  - Upgraded Open Graph & Twitter Card tags to full absolute URLs (`https://typing-freex.unix.my.id/images/typing-freex-quote.webp`, `1440×867`, `og:image:alt`, `og:site_name`, `og:locale`).
-  - Added XSS-safe Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`) with zero runtime JS overhead, marked `/404` `noindex, nofollow`, and added `tests/seo.test.ts` + `docs/SEO.md`.
+- **Official Astro 7 Technical & Semantic SEO (`astro.config.ts`, `SeoHead.astro`, `src/lib/seo/jsonld.ts`, `public/robots.txt`, `public/site.webmanifest`)**: Canonical `https://typing-freex.unix.my.id`, `@astrojs/sitemap@^3.7.7` (excluding `/404`), absolute Open Graph/Twitter cards, XSS-safe Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`), `noindex` on `/404`, `tests/seo.test.ts`, and `docs/SEO.md`.
 
 ### Improved
-- **Final Eyebrow Cleanup (`privacy.astro`, `404.astro`)**: Removed the last two pre-heading eyebrow kickers so every page opens directly with `<h1>`.
-- **Documentation Sync**: Updated `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `AGENTS.md`, and `README.md`.
+- Removed residual pre-heading eyebrow kickers on `privacy.astro` and `404.astro`.
 
 ## [3.0.0] - 2026-12-07
 
