@@ -28,7 +28,7 @@ Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` director
 ## 2. Deploy on Cloudflare Pages (Recommended — Free, Unlimited Bandwidth, Zero Badge)
 
 1. Open **Cloudflare Dashboard** → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select your GitHub repository.
+2. Select your GitHub repository (`gnurendang/typing-freex-web`).
 3. Build settings:
    - **Framework preset**: `Astro`
    - **Build command**: `pnpm build`
@@ -36,10 +36,12 @@ Because `astro.config.ts` uses `output: 'static'`, the compiled `dist/` director
 4. Add **Environment variables** (**Settings → Environment variables → Production**):
    - `NODE_VERSION` = `24`
    - `GITHUB_TOKEN` = `github_pat_...` *(Encrypt/Secret — powers build-time SSG & runtime `functions/api/releases.ts`)*
+   - `GITHUB_WEBHOOK_SECRET` = `<random 64-char hex>` *(Encrypt/Secret — verifies GitHub HMAC-SHA256 on `POST /api/rebuild`)*
+   - `CF_DEPLOY_HOOK_URL` = `https://api.cloudflare.com/client/v4/pages/webhooks/deploy_hooks/<id>` *(Encrypt/Secret — triggered by `functions/api/rebuild.ts` on published/deleted/unpublished/edited releases)*
    - `DATABASE_URL` = `postgresql://...` *(Optional Secret — powers `functions/api/metrics.ts` with Neon PostgreSQL; see [`docs/TELEMETRY_NEON.md`](TELEMETRY_NEON.md))*
 5. Attach your custom domain `typing-freex.unix.my.id` under **Custom domains** and follow [`docs/SEO.md`](SEO.md) to submit `sitemap-index.xml` to Google Search Console & Bing Webmaster Tools.
 6. `public/_headers` automatically applies CSP and security headers on Cloudflare Pages.
-7. **Enable Event-Driven Auto-Rebuild on New Releases**: Follow [`docs/EVENT_DRIVEN_RELEASES.md`](EVENT_DRIVEN_RELEASES.md) (2-minute GitHub Webhook → Cloudflare Deploy Hook setup).
+7. **Enable Event-Driven Auto-Rebuild on Release Publish & Delete**: Follow [`docs/EVENT_DRIVEN_RELEASES.md`](EVENT_DRIVEN_RELEASES.md) to wire `gnurendang/typing-freex` to `https://typing-freex.unix.my.id/api/rebuild`.
 
 ---
 

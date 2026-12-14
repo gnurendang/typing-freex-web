@@ -91,11 +91,25 @@
     const nextTopTag = next.releases[0]?.tagName ?? '';
     data = next;
 
+    // If all releases were deleted/unpublished, reset selection cleanly.
+    if (!nextTopTag) {
+      selectedTag = '';
+      userPickedVersion = false;
+      return;
+    }
+
+    // If the currently viewed version was deleted/unpublished, jump immediately to the latest valid version.
+    const selectedStillExists = Boolean(
+      selectedTag && next.releases.some((r) => r.tagName === selectedTag),
+    );
+    if (!selectedStillExists) {
+      selectedTag = nextTopTag;
+      userPickedVersion = false;
+      return;
+    }
+
     // Auto-advance to the newest published release unless the user explicitly selected an older version.
-    if (
-      nextTopTag &&
-      (forceSelectLatest || !selectedTag || (!userPickedVersion && nextTopTag !== prevTopTag))
-    ) {
+    if (forceSelectLatest || (!userPickedVersion && nextTopTag !== prevTopTag)) {
       selectedTag = nextTopTag;
     }
   }
@@ -152,8 +166,8 @@
     const cached = readCachedReleases();
     if (cached && isResultNewer(cached.result, data)) {
       applyFreshReleases({ ...cached.result, source: 'cache' }, false);
-    } else if (data.status === 'ok' && data.source === 'build') {
-      // Fresh event-driven SSG deploy wins immediately and warms localStorage.
+    } else if ((data.status === 'ok' || data.status === 'empty') && data.source === 'build') {
+      // Fresh event-driven SSG deploy (including deletions/empty state) wins immediately and updates localStorage.
       writeCachedReleases(data);
     }
 

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { GITHUB_RELEASES_API, normalizeReleases } from '../../src/lib/github/client.ts';
+import { getEdgeIsolateCache, setEdgeIsolateCache } from '../../src/lib/github/edge-cache.ts';
 import type { GitHubReleaseRaw, ReleaseFetchResult } from '../../src/lib/github/types.ts';
 
 interface CloudflarePagesEnv {
@@ -15,18 +16,9 @@ interface CloudflarePagesContext {
   readonly waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-interface IsolateCacheEntry {
-  readonly result: ReleaseFetchResult;
-  readonly etag: string | null;
-  readonly expiresAt: number;
-}
-
 const ISOLATE_TTL_MS = 60 * 1000; // 60 seconds fresh at edge isolate (0 quota cost on GitHub 304)
 const UPSTREAM_TIMEOUT_MS = 7000;
 const CACHE_CONTROL_HEADER = 'public, max-age=30, s-maxage=60, stale-while-revalidate=86400';
-
-// In-isolate memory cache guarantees fast hits even on *.pages.dev subdomains where caches.default may be bypassed.
-let isolateCache: IsolateCacheEntry | null = null;
 
 function getEdgeCache(): Cache | null {
   try {
@@ -58,6 +50,7 @@ export async function onRequestGet(context: CloudflarePagesContext): Promise<Res
   const url = new URL(request.url);
   const forceRefresh = url.searchParams.get('refresh') === '1';
   const now = Date.now();
+  const isolateCache = getEdgeIsolateCache();
 
   // 1. Fast path: in-isolate memory cache.
   if (!forceRefresh && isolateCache && now < isolateCache.expiresAt) {
@@ -112,11 +105,11 @@ export async function onRequestGet(context: CloudflarePagesContext): Promise<Res
         fetchedAt: new Date().toISOString(),
         source: 'edge',
       };
-      isolateCache = {
+      setEdgeIsolateCache({
         result: refreshed,
         etag: isolateCache.etag,
         expiresAt: Date.now() + ISOLATE_TTL_MS,
-      };
+      });
       const response = buildJsonResponse(refreshed, 'HIT', isolateCache.etag);
       if (edgeCache) {
         const putOp = edgeCache.put(cacheKey, response.clone()).catch(() => undefined);
@@ -168,11 +161,11 @@ export async function onRequestGet(context: CloudflarePagesContext): Promise<Res
       etag,
     };
 
-    isolateCache = {
+    setEdgeIsolateCache({
       result,
       etag,
       expiresAt: Date.now() + ISOLATE_TTL_MS,
-    };
+    });
 
     const response = buildJsonResponse(result, 'MISS', etag);
     if (edgeCache) {

@@ -24,14 +24,15 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
   - NEVER nest bordered cards inside bordered cards; use hairline dividers and collapsible `<details>` disclosures.
   - Keep `public/images/trakteer-qr.webp` encoded as **lossless WebP**.
 
-## 3. SEO, SPA Navigation (`<ClientRouter />`), 60s SWR & UNIX Modularity
+## 3. SEO, SPA Navigation (`<ClientRouter />`), Event-Driven Rebuilds & UNIX Modularity
 - **Canonical Domain & Astro 7 SEO (`docs/SEO.md`)**:
   - Keep `site: 'https://typing-freex.unix.my.id'` in `astro.config.ts` and `SITE.url` in `src/config/site.ts`.
   - Keep `@astrojs/sitemap` configured with `/404` excluded, `public/robots.txt` pointing to `https://typing-freex.unix.my.id/sitemap-index.xml`, `SeoHead.astro` emitting absolute `og:image` URLs, `/404` marked `noindex={true}`, and all JSON-LD serialized strictly via `serializeJsonLd()` (`src/lib/seo/jsonld.ts`).
 - **Mandatory `<ClientRouter />` Script Lifecycle**: `BaseLayout.astro` enables `<ClientRouter fallback="swap" />` from `'astro:transitions'`. Every `<script>` block in `.astro` files MUST initialize inside `document.addEventListener('astro:page-load', init)` and tear down global listeners/intervals inside `document.addEventListener('astro:before-swap', cleanup)` via `AbortController`.
-- **Instant Zero-Flicker `/download` Auto-Update Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
-  - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`, and **ALWAYS** auto-advance `selectedTag` to newly published releases via `userPickedVersion` tracking so users never stay stuck on an older build when a newer GitHub Release arrives from `/api/releases`.
-  - Keep `CLIENT_FRESH_TTL_MS = 60_000` and edge `ISOLATE_TTL_MS = 60_000` (with 0-cost ETag `304`), `isResultNewer()` prioritizing newer release IDs/`publishedAt`, and `loadFallbackSnapshot()` wired in `src/pages/download.astro`.
+- **Instant Zero-Glitch `/download` & Event-Driven Auto-Rebuild Invariants (`docs/EVENT_DRIVEN_RELEASES.md`)**:
+  - **NEVER** revert `ReleaseExplorer.svelte` to an unconditional blocking `refreshLive()` on `onMount()`, and **ALWAYS** auto-advance `selectedTag` to newly published releases (via `userPickedVersion`) AND reset `selectedTag` immediately if the viewed release is deleted or all releases become empty.
+  - Keep `CLIENT_FRESH_TTL_MS = 60_000` and edge `ISOLATE_TTL_MS = 60_000` (with 0-cost ETag `304`), `isResultNewer()` using `fetchedAt` as the primary truth clock (so deleted/unpublished releases and empty lists always supersede stale caches), and `loadFallbackSnapshot()` wired in `src/pages/download.astro`.
+  - Keep `functions/api/rebuild.ts` (`POST /api/rebuild`) protected with constant-time Web Crypto HMAC-SHA256 (`verifyGitHubSignature()`), strict event filtering (`evaluateReleaseWebhook()` — ignoring `released`/`created`/drafts to protect Cloudflare Pages build quota), and immediate `/api/releases` Edge + isolate cache purge before calling `CF_DEPLOY_HOOK_URL`.
 - **DaisyUI v5 Tree-Shaking**: Keep `@plugin "daisyui" { themes: light --default; include: button, checkbox, select, table; logs: false; }` in `src/styles/global.css`.
 - **Astro Prefetch & ES2022**: Keep `prefetch: { prefetchAll: true, defaultStrategy: 'hover' }`, `build.inlineStylesheets: 'auto'`, and `vite.build.target: 'es2022'`.
 - **Strict `pnpm` Peer Dependencies & SSOT `vite.config.ts`**: Keep `vite@^8.4.1` declared explicitly in `package.json`, with `vite.config.ts` imported as SSOT by `astro.config.ts`.
@@ -41,10 +42,10 @@ This file is the **Single Source of Truth (SSOT)** for every AI coding assistant
 ## 4. Security, Privacy & Data Integrity
 - Every download URL rendered on `/download` (whether from SSG, `releases-snapshot.json`, `/api/releases`, or live fallback) MUST pass `isTrustedDownloadUrl()` (`https://github.com/gnurendang/typing-freex/releases/download/`).
 - Every release note body MUST be rendered through `renderSafeReleaseNotes()` (`src/lib/github/markdown.ts`, full HTML-escaping GFM renderer). Never pass raw untrusted HTML into `{@html}`.
-- `GITHUB_TOKEN` must remain strictly server-side (`download.astro`, `functions/api/releases.ts`, `netlify/functions/releases.ts`) and never leak to client bundles.
+- `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`, and `CF_DEPLOY_HOOK_URL` must remain strictly server-side (`download.astro`, `functions/api/*`, `netlify/functions/*`) and never leak to client bundles or HTTP responses.
 - `functions/api/metrics.ts` and `netlify/functions/metrics.ts` MUST validate all inputs via `validateMetricPayload()`, use parameterized Neon SQL templates, NEVER store IP addresses, User-Agent strings, or cookies, and ALWAYS return `204` cleanly when `DATABASE_URL` / `NETLIFY_DATABASE_URL` is unset.
 - Client `beacon.ts` MUST respect `Do Not Track` and `Global Privacy Control`.
-- Keep `ReleaseExplorer.svelte` resilient to `0` releases, `0` stable releases when `Pre-releases` is unchecked, and HTTP `403`/`429` rate limits (never wiping already-rendered releases on manual Refresh error).
+- Keep `ReleaseExplorer.svelte` resilient to `0` releases, `0` stable releases when `Pre-releases` is unchecked, deleted active versions, and HTTP `403`/`429` rate limits (never wiping already-rendered releases on manual Refresh error).
 
 ## 5. Mandatory License Headers (SPDX AGPL-3.0-only)
 - Every source file (`.ts`, `.mjs`, `.css`, `.astro`, `.svelte`, `.sh`, `.yml`, `.yaml`, `.toml`, `.sql`) MUST include the canonical `SPDX-License-Identifier: AGPL-3.0-only` header.

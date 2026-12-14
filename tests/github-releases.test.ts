@@ -21,6 +21,11 @@ import {
 import { renderSafeReleaseNotes } from '../src/lib/github/markdown.ts';
 import { detectVisitorOs } from '../src/lib/github/os-detect.ts';
 import { loadFallbackSnapshot } from '../src/lib/github/snapshot.ts';
+import {
+  computeGitHubSignature,
+  evaluateReleaseWebhook,
+  verifyGitHubSignature,
+} from '../src/lib/github/webhook.ts';
 import type {
   GitHubReleaseAssetRaw,
   GitHubReleaseRaw,
@@ -136,7 +141,7 @@ describe('Safe GFM Release Notes Renderer', () => {
   });
 });
 
-describe('GitHub Releases Client, 60s SWR Cache & Snapshot Fallback', () => {
+describe('GitHub Releases Client, 60s SWR Cache & Deleted-Release Precedence', () => {
   it('handles 0 published releases cleanly as status "empty"', async () => {
     const mockFetch: typeof fetch = async () =>
       new Response(JSON.stringify([]), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -196,7 +201,7 @@ describe('GitHub Releases Client, 60s SWR Cache & Snapshot Fallback', () => {
     assert.equal(shouldBackgroundRevalidate('not-a-date', now), true);
   });
 
-  it('prioritizes newer release tag/ID (v0.1.2 over v0.1.1) and newer SSG deploy timestamps', () => {
+  it('handles newly published releases, deleted top releases, empty states, and tie-breakers accurately', () => {
     const relV011 = normalizeReleases([
       {
         id: 10,
@@ -228,19 +233,58 @@ describe('GitHub Releases Client, 60s SWR Cache & Snapshot Fallback', () => {
     const olderBuild: ReleaseFetchResult = {
       status: 'ok',
       releases: relV011,
-      fetchedAt: '2026-12-07T12:10:00Z',
+      fetchedAt: '2026-12-07T12:00:00Z',
       source: 'build',
     };
-    const newerEdge: ReleaseFetchResult = {
+    const publishedEdge: ReleaseFetchResult = {
       status: 'ok',
       releases: [...relV012, ...relV011],
       fetchedAt: '2026-12-07T12:05:00Z',
       source: 'edge',
     };
 
-    // Even if fetchedAt were slightly earlier, v0.1.2's newer publishedAt must win immediately.
-    assert.equal(isResultNewer(newerEdge, olderBuild), true);
-    assert.equal(isResultNewer(olderBuild, newerEdge), false);
+    // 1. Newly published v0.1.2 supersedes older build.
+    assert.equal(isResultNewer(publishedEdge, olderBuild), true);
+    assert.equal(isResultNewer(olderBuild, publishedEdge), false);
+
+    // 2. Deleted v0.1.2 (reverting top release to v0.1.1) supersedes stale cache.
+    const staleCacheWithDeletedV012: ReleaseFetchResult = {
+      status: 'ok',
+      releases: [...relV012, ...relV011],
+      fetchedAt: '2026-12-07T12:05:00Z',
+      source: 'cache',
+    };
+    const afterDeleteEdge: ReleaseFetchResult = {
+      status: 'ok',
+      releases: relV011,
+      fetchedAt: '2026-12-07T12:10:00Z',
+      source: 'edge',
+    };
+    assert.equal(isResultNewer(afterDeleteEdge, staleCacheWithDeletedV012), true);
+
+    // 3. Stale localStorage cache MUST NOT overwrite a fresher SSG rebuild after deletion.
+    const freshBuildAfterDelete: ReleaseFetchResult = {
+      status: 'ok',
+      releases: relV011,
+      fetchedAt: '2026-12-07T12:11:00Z',
+      source: 'build',
+    };
+    assert.equal(isResultNewer(staleCacheWithDeletedV012, freshBuildAfterDelete), false);
+
+    // 4. All releases deleted (`status: 'empty'`) supersedes stale non-empty cache.
+    const allDeletedEdge: ReleaseFetchResult = {
+      status: 'empty',
+      releases: [],
+      fetchedAt: '2026-12-07T12:15:00Z',
+      source: 'edge',
+    };
+    assert.equal(isResultNewer(allDeletedEdge, freshBuildAfterDelete), true);
+
+    // 5. Equal fetchedAt tie-breaker respects source authority (`edge` > `build` > `cache`).
+    const sameTsCache: ReleaseFetchResult = { ...freshBuildAfterDelete, source: 'cache' };
+    const sameTsEdge: ReleaseFetchResult = { ...freshBuildAfterDelete, source: 'edge' };
+    assert.equal(isResultNewer(sameTsEdge, sameTsCache), true);
+    assert.equal(isResultNewer(sameTsCache, sameTsEdge), false);
   });
 
   it('loads verified fallback snapshot with trusted download URLs', () => {
@@ -253,6 +297,81 @@ describe('GitHub Releases Client, 60s SWR Cache & Snapshot Fallback', () => {
         assert.equal(isTrustedDownloadUrl(asset.downloadUrl), true);
       }
     }
+  });
+});
+
+describe('Event-Driven Cloudflare Pages Webhook Gatekeeper', () => {
+  it('verifies valid GitHub HMAC-SHA256 signatures and rejects tampered or malformed ones', async () => {
+    const secret = 'super-secret-test-key-2026';
+    const body = JSON.stringify({ action: 'published', release: { tag_name: 'v0.1.3', draft: false } });
+    const validSig = await computeGitHubSignature(body, secret);
+
+    assert.equal(await verifyGitHubSignature(body, validSig, secret), true);
+    assert.equal(await verifyGitHubSignature(`${body} `, validSig, secret), false);
+    assert.equal(await verifyGitHubSignature(body, validSig, 'wrong-secret'), false);
+    assert.equal(await verifyGitHubSignature(body, validSig.replace('sha256=', ''), secret), false);
+    assert.equal(await verifyGitHubSignature(body, 'sha256=not-valid-hex', secret), false);
+    assert.equal(await verifyGitHubSignature(body, null, secret), false);
+    assert.equal(await verifyGitHubSignature(body, validSig, ''), false);
+  });
+
+  it('filters GitHub release webhook events to prevent wasted Cloudflare Pages builds', () => {
+    assert.equal(evaluateReleaseWebhook('ping', {}).shouldRebuild, false);
+    assert.equal(evaluateReleaseWebhook('ping', {}).reason, 'ping_acknowledged');
+
+    assert.equal(evaluateReleaseWebhook('push', {}).shouldRebuild, false);
+    assert.equal(evaluateReleaseWebhook('push', {}).reason, 'ignored_event');
+
+    // Public publish, delete, edit -> rebuild!
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'published', release: { tag_name: 'v0.1.3', draft: false } })
+        .shouldRebuild,
+      true,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'deleted', release: { tag_name: 'v0.1.3', draft: false } })
+        .shouldRebuild,
+      true,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'edited', release: { tag_name: 'v0.1.2', draft: false } })
+        .shouldRebuild,
+      true,
+    );
+
+    // Unpublished release has draft=true in GitHub payload, and MUST still rebuild to remove it from /download.
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'unpublished', release: { tag_name: 'v0.1.2', draft: true } })
+        .shouldRebuild,
+      true,
+    );
+
+    // Draft edits/deletions and duplicate `released`/`created`/`prereleased` events -> ignored to save quota.
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'deleted', release: { tag_name: 'v0.2.0', draft: true } })
+        .shouldRebuild,
+      false,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'edited', release: { tag_name: 'v0.2.0', draft: true } })
+        .shouldRebuild,
+      false,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'released', release: { tag_name: 'v0.1.3', draft: false } })
+        .shouldRebuild,
+      false,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'created', release: { tag_name: 'v0.1.3', draft: false } })
+        .shouldRebuild,
+      false,
+    );
+    assert.equal(
+      evaluateReleaseWebhook('release', { action: 'prereleased', release: { tag_name: 'v0.1.3-rc1', draft: false } })
+        .shouldRebuild,
+      false,
+    );
   });
 });
 

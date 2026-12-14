@@ -20,6 +20,14 @@ const CACHE_KEY = 'tfx_gh_releases_v2';
 export const CLIENT_FRESH_TTL_MS = 60 * 1000; // 60 seconds fresh window (paired with 0-cost ETag 304 at edge)
 export const CLIENT_MAX_STALE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days offline/error backup
 
+const SOURCE_AUTHORITY: Record<ReleaseFetchResult['source'], number> = {
+  live: 4,
+  edge: 3,
+  build: 2,
+  cache: 1,
+  snapshot: 0,
+};
+
 interface CachedPayload {
   readonly etag: string | null;
   readonly savedAt: number;
@@ -121,36 +129,38 @@ export function shouldBackgroundRevalidate(
 }
 
 /**
- * Determines whether `candidate` is strictly newer than `current`:
- * - A newer top release (`publishedAt` or new release ID) always wins immediately.
- * - Otherwise compares `fetchedAt` timestamps so fresh SSG deploys always beat older localStorage cache.
+ * Determines whether `candidate` should supersede `current`.
+ * Uses `fetchedAt` as the primary truth clock (with source authority as tie-breaker)
+ * so both newly published releases AND deleted/unpublished releases (including empty lists)
+ * always supersede stale caches and older builds.
  */
 export function isResultNewer(candidate: ReleaseFetchResult, current: ReleaseFetchResult): boolean {
   if (candidate.status === 'error') return false;
-  if (current.status === 'error' || current.releases.length === 0) {
-    return candidate.releases.length > 0;
-  }
+  if (current.status === 'error') return true;
+
   if (current.source === 'snapshot' && candidate.source !== 'snapshot') {
     return true;
   }
-
-  const candTop = candidate.releases[0];
-  const currTop = current.releases[0];
-  if (candTop && currTop && candTop.id !== currTop.id) {
-    const candLatest = Date.parse(candTop.publishedAt ?? '');
-    const currLatest = Date.parse(currTop.publishedAt ?? '');
-    if (Number.isFinite(candLatest) && Number.isFinite(currLatest) && candLatest !== currLatest) {
-      return candLatest > currLatest;
-    }
-    if (candidate.releases.length !== current.releases.length) {
-      return candidate.releases.length > current.releases.length;
-    }
+  if (candidate.source === 'snapshot' && current.source !== 'snapshot') {
+    return false;
   }
 
   const candTs = Date.parse(candidate.fetchedAt);
   const currTs = Date.parse(current.fetchedAt);
   if (Number.isFinite(candTs) && Number.isFinite(currTs) && candTs !== currTs) {
     return candTs > currTs;
+  }
+  if (Number.isFinite(candTs) && !Number.isFinite(currTs)) {
+    return true;
+  }
+  if (!Number.isFinite(candTs) && Number.isFinite(currTs)) {
+    return false;
+  }
+
+  const candAuth = SOURCE_AUTHORITY[candidate.source] ?? 0;
+  const currAuth = SOURCE_AUTHORITY[current.source] ?? 0;
+  if (candAuth !== currAuth) {
+    return candAuth > currAuth;
   }
 
   return false;

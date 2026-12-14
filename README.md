@@ -12,8 +12,8 @@ Official landing page and verified desktop download portal for **[Typing FreeX](
 ## Highlights
 
 - **Official Astro 7 Technical & Semantic SEO**: Canonical consolidation (`https://typing-freex.unix.my.id`), official `@astrojs/sitemap` (`sitemap-index.xml` excluding `/404`), `robots.txt`, `site.webmanifest`, absolute Open Graph/Twitter cards, and XSS-safe Schema.org JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`, `BreadcrumbList`) with zero runtime JS overhead.
-- **Instant Zero-Loading `/download` & Automatic Release Sync**: 0ms static HTML pre-rendering with verified snapshot fallback (`releases-snapshot.json`), Cloudflare Edge-cached `/api/releases` proxy (60s TTL, server-side `GITHUB_TOKEN`, 0-cost ETag `304`), persistent `localStorage` SWR with silent auto-switching to newly published GitHub Releases, and native GitHub Release Webhook → Cloudflare Pages Deploy Hook auto-rebuilds.
-- **Clean Equal-Footing Download UX (WCAG 2.1 AA)**: Auto-selected OS tabs (GNU/Linux, Windows, macOS) letting users freely choose any installer format without prescriptive "Recommended" prompts, un-truncated file sizes & full readable filenames on mobile, `>= 4.5:1` contrast, `44px` mobile touch targets, Quiet Chrome buttons, official OS & distro SVG logos, collapsible SHA-256/GPG verification commands, and responsive XSS-safe GFM release notes.
+- **Event-Driven Auto-Rebuild & Zero-Glitch Release Sync**: Built-in Cloudflare Pages webhook gatekeeper (`POST /api/rebuild`) with constant-time HMAC-SHA256 verification, quota-saving event filtering (`published`/`deleted`/`unpublished`/`edited` non-draft only — no double-builds), instant Edge cache purge (< 1s), Deploy Hook SSG rebuilds (~35s), 60s ETag `304` Edge caching (`/api/releases`), and deleted-release-safe `localStorage` SWR recovery.
+- **Clean Equal-Footing Download UX (WCAG 2.1 AA)**: Auto-selected OS tabs (GNU/Linux, Windows, macOS) letting users freely choose any installer format without prescriptive "Recommended" prompts, un-truncated file sizes & full readable filenames on mobile, `>= 4.5:1` contrast, `44px` mobile touch targets, Quiet Chrome buttons, official OS & distro SVG logos, mobile-safe collapsible SHA-256/GPG verification commands, and responsive XSS-safe GFM release notes.
 - **SPA-Like Instant Navigation (`<ClientRouter />`)**: Built-in Astro 7 View Transitions (`<ClientRouter fallback="swap" />`) combined with hover prefetching and persisted `<Footer />` / `<BackToTop />` chrome for fast, low-bandwidth route switches with zero third-party SPA frameworks.
 - **Mobile-First Responsive UX & Frameless Menu Overlay**: ArcaneChat-inspired centered mobile hero with side-by-side dual CTA pills, frameless 3-line hamburger trigger (`44×44px` tap target), fractional-DPR seam-free SVG wave dividers, zero-layout-shift (`CLS = 0`) floating menu overlay, and zero AI-slop eyebrow kickers or `transition-all` overhead.
 - **Laptop App Showcase**: Compact, responsive Laptop hardware mockup straddling the hero wave curve, sliding smoothly across 3 real Typing FreeX WebP screens (Quote, Time 30s, Tech TypeScript) with zero framework JS on `/`.
@@ -45,20 +45,20 @@ See [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) for full container troubles
 
 ```bash
 pnpm check          # Astro & TypeScript strict diagnostics
-pnpm test           # Unit tests (GFM renderer, classifier, allowlist, 60s SWR, snapshot, SEO JSON-LD, metrics)
+pnpm test           # Unit tests (GFM renderer, classifier, SWR, deleted-release sync, webhook HMAC-SHA256, SEO JSON-LD, metrics)
 pnpm license:check  # Audit SPDX AGPL-3.0-only headers
 pnpm build          # Production static build -> dist/ (including sitemap-index.xml)
 ```
 
 ## Documentation
 
+- [`docs/EVENT_DRIVEN_RELEASES.md`](docs/EVENT_DRIVEN_RELEASES.md) — **Signed GitHub Webhook → `/api/rebuild` Gatekeeper → Cloudflare Pages Deploy Hook**, Edge cache purge, deleted-release recovery & optional GitHub Actions template
 - [`docs/SEO.md`](docs/SEO.md) — **Astro 7 SEO**, canonical consolidation (`typing-freex.unix.my.id` vs `pages.dev`), `@astrojs/sitemap`, JSON-LD & Search Console submission
-- [`docs/EVENT_DRIVEN_RELEASES.md`](docs/EVENT_DRIVEN_RELEASES.md) — **Event-driven GitHub Releases Webhook → Cloudflare Pages Deploy Hook** & 60s SWR `/download` caching guide
-- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`** setup (60 → 5,000 req/hr) & deploying to Cloudflare Pages, Netlify, Vercel
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Step-by-step **`GITHUB_TOKEN`**, **`GITHUB_WEBHOOK_SECRET`**, **`CF_DEPLOY_HOOK_URL`** setup & deploying to Cloudflare Pages, Netlify, Vercel
 - [`docs/TELEMETRY_NEON.md`](docs/TELEMETRY_NEON.md) — Setup **Cloudflare Pages / Netlify Functions + Neon PostgreSQL** anonymous counters & ready-to-copy SQL reports
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Locked Obsidian–Cobalt palette, WCAG 2.1 AA `/download` standards, mobile responsive rhythm, seam-free 1:1 wave geometry, Laptop carousel & 2026 Anti-AI-Slop rules
 - [`docs/CONTAINER_DEV.md`](docs/CONTAINER_DEV.md) — Podman/Docker container guide, `podman.sock` fixes & socketless alternatives
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, SEO layer, 4-layer release caching, `<ClientRouter />` SPA lifecycle, deep tree-shaking & `vite.config.ts` SSOT
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Modular structure, SEO layer, 4-layer event-driven release sync, `<ClientRouter />` SPA lifecycle, deep tree-shaking & `vite.config.ts` SSOT
 - [`docs/DONATIONS.md`](docs/DONATIONS.md) — Updating the official Trakteer QR (lossless WebP) and donation link
 - [`docs/LICENSE_HEADERS.md`](docs/LICENSE_HEADERS.md) — Managing SPDX AGPL-3.0-only headers with `google/addlicense`
 - [`AGENTS.md`](AGENTS.md) — Universal AI agent engineering & quality rules

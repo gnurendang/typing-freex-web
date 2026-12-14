@@ -2,6 +2,19 @@
 
 All notable changes to the Typing FreeX Official Website are documented here.
 
+## [3.0.3] - 2026-12-15
+
+### Added
+- **Quota-Saving Event-Driven Cloudflare Pages Webhook Gatekeeper (`functions/api/rebuild.ts`, `src/lib/github/webhook.ts`, `src/lib/github/edge-cache.ts`)**: New `POST /api/rebuild` Pages Function that verifies GitHub `X-Hub-Signature-256` via constant-time Web Crypto HMAC-SHA256, filters `release` events strictly to non-draft `published`, `deleted`, `edited`, and `unpublished` (ignoring `created`, duplicate `released`, `prereleased`, and drafts to protect Cloudflare Pages' 500 builds/month free quota), immediately purges `/api/releases` from Cloudflare Edge & isolate cache (< 1s), and triggers `CF_DEPLOY_HOOK_URL` for a clean SSG rebuild (~35s).
+- **Expanded Unit Test Suite (`tests/github-releases.test.ts`)**: Added tests for deleted top releases, all-releases-deleted (`status: 'empty'`), stale cache non-overwrite after SSG deletion rebuild, constant-time HMAC-SHA256 signature verification, and webhook action/draft filtering.
+
+### Fixed
+- **Deleted-Release Cache Rejection Bug (`src/lib/github/client.ts`)**: Refactored `isResultNewer()` to use `fetchedAt` as the primary truth clock (with source authority `live` > `edge` > `build` > `cache` > `snapshot` as tie-breaker) so deleted/unpublished releases and empty lists always supersede stale `localStorage` caches and older SSG builds.
+- **Active Version Reset on Deletion (`src/components/downloads/ReleaseExplorer.svelte`)**: Updated `applyFreshReleases()` and `onMount()` so deleting the currently viewed `selectedTag` (or all releases) immediately switches to the newest valid release or `EmptyReleaseState` and syncs `localStorage` without broken 404 links.
+
+### Documentation
+- Updated `docs/EVENT_DRIVEN_RELEASES.md`, `docs/DEPLOYMENT.md`, `docs/ARCHITECTURE.md`, `AGENTS.md`, `README.md`, and `.env.example` with step-by-step `/api/rebuild` setup, event filter matrix, and an optional debounced GitHub Actions workflow template.
+
 ## [3.0.2] - 2026-12-08
 
 ### Fixed
